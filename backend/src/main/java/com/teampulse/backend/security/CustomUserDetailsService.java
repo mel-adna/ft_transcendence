@@ -23,7 +23,7 @@ public class CustomUserDetailsService implements UserDetailsService {
         String cleanEmail = EmailUtils.normalize(email);
 
         User user = userRepository.findByEmail(cleanEmail)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found with email: " + email));
+                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
         return new UserPrincipal(user);
     }

@@ -4,6 +4,7 @@ import com.teampulse.backend.exception.UnauthorizedAccessException;
 import com.teampulse.backend.model.RefreshToken;
 import com.teampulse.backend.model.User;
 import com.teampulse.backend.repository.RefreshTokenRepository;
+import com.teampulse.backend.repository.UserRepository;
 import com.teampulse.backend.security.utils.EmailUtils;
 import jakarta.annotation.PostConstruct;
 import lombok.AllArgsConstructor;
@@ -27,6 +28,7 @@ import java.util.Base64;
 @Transactional(rollbackFor = Exception.class)
 public class RefreshTokenService {
 	private final RefreshTokenRepository refreshTokenRepository;
+	private final UserRepository userRepository;
 	private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
 	@Value("${app.jwt.refresh-expiration-ms}")
@@ -87,10 +89,15 @@ public class RefreshTokenService {
 			log.warn("SECURITY ALERT: Attempted reuse of consumed/revoked refresh token for user: {}",
 					EmailUtils.maskEmail(token.getUser().getEmail()));
 
-			refreshTokenRepository.deleteByUserId(token.getUser().getId());
+			User user = token.getUser();
+
+			user.setSecurityVersion(user.getSecurityVersion() + 1);
+			userRepository.saveAndFlush(user);
+
+			refreshTokenRepository.deleteByUserId(user.getId());
 			refreshTokenRepository.flush();
 
-			throw new UnauthorizedAccessException("Security violation: Token was already used. All refresh sessions revoked. Please log in again.");
+			throw new UnauthorizedAccessException("Refresh token reuse detected. Please log in again.");
 		}
 
 		if (!token.getUser().isEnabled() || token.getUser().isDeleted()) {

@@ -52,6 +52,4 @@ public class UserPrincipal implements UserDetails {
 	public boolean isEnabled() {
 		return user != null && user.isEnabled() && !user.isDeleted();
 	}
-
-
 }
