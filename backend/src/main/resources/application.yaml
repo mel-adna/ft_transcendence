@@ -5,6 +5,7 @@ server:
   error:
     include-message: never
     include-binding-errors: never
+  forward-headers-strategy: framework
 
 
 spring:

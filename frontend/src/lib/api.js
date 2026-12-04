@@ -1,8 +1,7 @@
 import axios from 'axios';
 import { socketClient } from '../infrastructure/socket/SocketClient';
 
-const TOKEN_KEY = 'token';
-const REFRESH_TOKEN_KEY = 'refreshToken';
+const EXPIRY_KEY = 'accessTokenExpiresAt';
 const RENEW_BEFORE_EXPIRY_MS = 60 * 1000;
 const RENEW_SPREAD_MS = 30 * 1000;
 const RENEW_RETRY_MS = 15 * 1000;
@@ -20,54 +19,48 @@ const AUTH_PATHS = [
   '/auth/google',
   '/auth/refresh',
   '/auth/logout',
+  '/auth/csrf',
+  '/auth/forgot-password',
+  '/auth/reset-password',
+  '/auth/resend-verification',
 ];
 
-export function getToken() {
-  return localStorage.getItem(TOKEN_KEY);
+export function getTokenExpiry() {
+  const expiry = Number(localStorage.getItem(EXPIRY_KEY));
+
+  return Number.isFinite(expiry) && expiry > 0 ? expiry : null;
 }
 
-export function setToken(value) {
-  localStorage.setItem(TOKEN_KEY, value);
-  scheduleRenewal();
-}
-
-function getRefreshToken() {
-  return localStorage.getItem(REFRESH_TOKEN_KEY);
-}
-
-export function setRefreshToken(value) {
-  if (value) localStorage.setItem(REFRESH_TOKEN_KEY, value);
-  scheduleRenewal();
+export function setTokenExpiry(value) {
+  if (Number.isFinite(value) && value > 0) {
+    localStorage.setItem(EXPIRY_KEY, String(value));
+    scheduleRenewal();
+  }
 }
 
 export function clearToken() {
   clearTimeout(renewTimer);
-  localStorage.removeItem(TOKEN_KEY);
-  localStorage.removeItem(REFRESH_TOKEN_KEY);
+  localStorage.removeItem(EXPIRY_KEY);
 }
 
-function tokenExpiry(token) {
-  try {
-    const { exp } = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-    return Number.isFinite(exp) ? exp * 1000 : null;
-  } catch {
-    return null;
-  }
-}
-
-function expiresSoon(token) {
-  const expiry = token ? tokenExpiry(token) : null;
+function expiresSoon() {
+  const expiry = getTokenExpiry();
   return expiry !== null && expiry - Date.now() < RENEW_BEFORE_EXPIRY_MS;
 }
 
 function scheduleRenewal() {
   clearTimeout(renewTimer);
-  const token = getToken();
-  if (!token) return;
-  const expiry = tokenExpiry(token);
-  if (expiry === null || !getRefreshToken()) return;
-  const delay = expiry - Date.now() - RENEW_BEFORE_EXPIRY_MS - Math.random() * RENEW_SPREAD_MS;
-  renewTimer = setTimeout(() => renew(token), Math.max(delay, 0));
+  const expiry = getTokenExpiry();
+  if (expiry === null)
+    return;
+
+  const delay = expiry - Date.now()
+    - RENEW_BEFORE_EXPIRY_MS
+    - Math.random() * RENEW_SPREAD_MS;
+  renewTimer = setTimeout(
+    () => renew(expiry),
+    Math.max(delay, 0)
+  );
 }
 
 function canRetryRenewal(error) {
@@ -75,46 +68,68 @@ function canRetryRenewal(error) {
   return !status || status === 429 || status >= 500;
 }
 
-function renew(token) {
-  if (getToken() !== token) {
+function renew(expiry) {
+  if (getTokenExpiry() !== expiry) {
     scheduleRenewal();
     return;
   }
+
   refreshAccessToken().catch((error) => {
-    if (getToken() !== token || !canRetryRenewal(error)) return;
-    renewTimer = setTimeout(() => renew(token), RENEW_RETRY_MS + Math.random() * RENEW_RETRY_MS);
+    if (getTokenExpiry() !== expiry) return;
+
+    if (!canRetryRenewal(error)) {
+      goToLogin();
+      return;
+    }
+
+    renewTimer = setTimeout(
+      () => renew(expiry),
+      RENEW_RETRY_MS + Math.random() * RENEW_RETRY_MS
+    );
   });
 }
 
 export function postWithoutSession(path, body) {
-  return axios.post(`${baseURL}${path}`, body, {
-    headers: { 'Content-Type': 'application/json' },
-  });
+  return api.post(path, body);
 }
 
 export async function revokeRefreshToken() {
-  const refreshToken = getRefreshToken();
-  if (!refreshToken) return;
-  try {
-    await axios.post(`${baseURL}/auth/logout`, { refreshToken });
-  } catch {
-    return;
+  if (refreshPromise) {
+    await refreshPromise.catch(() => {});
   }
+
+  await api.post('/auth/logout');
+
+  clearToken();
 }
 
 const api = axios.create({
   baseURL,
+  withCredentials: true,
+  xsrfCookieName: 'XSRF-TOKEN',
+  xsrfHeaderName: 'X-XSRF-TOKEN',
   headers: { 'Content-Type': 'application/json' },
 });
 
+export async function initializeCsrf() {
+  await api.get('/auth/csrf');
+}
+
 api.interceptors.request.use(async (config) => {
-  if (!isAuthPath(config.url) && getRefreshToken() && expiresSoon(getToken())) {
-    await refreshAccessToken().catch(() => {});
+  if (!isAuthPath(config.url) && expiresSoon()) {
+    await refreshAccessToken().catch(() => { });
   }
-  const token = getToken();
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+
+  const method = (config.method ?? 'get').toUpperCase();
+
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+    if (!document.cookie.split(';').some(
+      cookie => cookie.trim().startsWith('XSRF-TOKEN=')
+    )) {
+      await initializeCsrf();
+    }
   }
+
   return config;
 });
 
@@ -122,9 +137,8 @@ function isAuthPath(url) {
   return AUTH_PATHS.some((path) => String(url ?? '').includes(path));
 }
 
-function isSessionExpired({ status, message }) {
-  if (status === 401) return true;
-  return status === 403 && message === 'Forbidden';
+function isSessionExpired({ status }) {
+  return status === 401;
 }
 
 export function isEmailNotVerified(error) {
@@ -134,11 +148,14 @@ export function isEmailNotVerified(error) {
   return /not verified|account is disabled/i.test(String(response.data?.message ?? ''));
 }
 
-function shouldRefresh({ status, message, url, hasRetried, hasRefreshToken }) {
-  if (!isSessionExpired({ status, message })) return false;
-  if (hasRetried) return false;
-  if (isAuthPath(url)) return false;
-  return Boolean(hasRefreshToken);
+function shouldRefresh({ status, url, hasRetried }) {
+  if (!isSessionExpired({ status }))
+    return false;
+  if (hasRetried)
+    return false;
+  if (isAuthPath(url))
+    return false;
+  return Boolean(getTokenExpiry());
 }
 
 function goToLogin() {
@@ -150,16 +167,15 @@ function goToLogin() {
 
 let refreshPromise = null;
 
-function refreshAccessToken() {
+export function refreshAccessToken() {
   if (!refreshPromise) {
-    const refreshToken = getRefreshToken();
-    refreshPromise = axios
-      .post(`${baseURL}/auth/refresh`, { refreshToken })
+    refreshPromise = api
+      .post('/auth/refresh')
       .then((response) => {
-        setToken(response.data.accessToken);
-        setRefreshToken(response.data.refreshToken);
-        socketClient.updateToken(response.data.accessToken);
-        return response.data.accessToken;
+        setTokenExpiry(response.data.accessTokenExpiresAt);
+
+        socketClient.updateToken();
+        return response.data;
       })
       .finally(() => {
         refreshPromise = null;
@@ -170,33 +186,35 @@ function refreshAccessToken() {
 
 api.interceptors.response.use(
   (response) => response,
+
   async (error) => {
     const original = error.config;
     const status = error.response?.status;
-    const message = error.response?.data?.message;
 
-    if (!original || !isSessionExpired({ status, message })) return Promise.reject(error);
+    if (!original || !isSessionExpired({ status })) {
+      return Promise.reject(error);
+    }
 
     if (!shouldRefresh({
       status,
-      message,
       url: original.url,
       hasRetried: original.hasRetried,
-      hasRefreshToken: Boolean(getRefreshToken()),
     })) {
-      if (!isAuthPath(original.url) && !original.hasRetried) goToLogin();
       return Promise.reject(error);
     }
 
     original.hasRetried = true;
 
     try {
-      const token = await refreshAccessToken();
-      original.headers = { ...original.headers, Authorization: `Bearer ${token}` };
+      await refreshAccessToken();
       return api(original);
-    } catch {
-      goToLogin();
-      return Promise.reject(error);
+    } catch (refreshError) {
+      if ([400, 401, 403].includes(
+        refreshError.response?.status
+      )) {
+        goToLogin();
+      }
+      return Promise.reject(refreshError);
     }
   },
 );

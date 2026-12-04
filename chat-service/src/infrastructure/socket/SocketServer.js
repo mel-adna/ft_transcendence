@@ -11,6 +11,7 @@ const registerPresenceHandlers = require('../../interfaces/sockets/presenceHandl
 const registerRoomHandlers = require('../../interfaces/sockets/roomHandler');
 const registerTypingHandlers = require('../../interfaces/sockets/typingHandler');
 const applySocketRateLimit = require('../../interfaces/sockets/socketRateLimit');
+const extractAccessToken = require('../../middleware/authCookie');
 const {
   socketConnectionsGauge,
   onlineUsersGauge,
@@ -60,7 +61,11 @@ class SocketServer {
   _applyAuthMiddleware() {
     this.io.use(async (socket, next) => {
       try {
-        const user = await socketAuthUseCase.execute(socket.handshake.auth, { clientIp: clientIpOf(socket) });
+        const token = extractAccessToken(socket.handshake.headers.cookie);
+        const user = await socketAuthUseCase.execute(
+          { token },
+          { clientIp: clientIpOf(socket) }
+        );
         if (user.svRaised) this.disconnectStaleSessions(user.id, user.sv);
         socket.user = user;
         socket.data.sv = user.sv;
@@ -78,7 +83,11 @@ class SocketServer {
     this.io.on('connection', (socket) => {
       this._connectionCount += 1;
       const { id: userId } = socket.user;
-      this._identities.track(socket, socket.handshake?.auth?.token, clientIpOf(socket));
+      this._identities.track(
+        socket,
+        extractAccessToken(socket.handshake.headers.cookie),
+        clientIpOf(socket)
+      );
 
       const expiryTimer = setTimeout(() => socket.conn.close(),
         Math.max(0, Math.min(socket.user.expiresAt - Date.now(), 2_147_483_647)));

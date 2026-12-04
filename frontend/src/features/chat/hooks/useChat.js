@@ -26,9 +26,7 @@ export function useChat(roomId, currentUserId) {
         const res = await fetch(
           `${HISTORY_API_BASE}/chat/rooms/${roomId}/messages?${params}`,
           {
-            headers: {
-              Authorization: `Bearer ${localStorage.getItem('token')}`,
-            },
+            credentials: 'include',
           },
         );
 

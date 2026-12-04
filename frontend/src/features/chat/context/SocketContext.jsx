@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { socketClient } from '../../../infrastructure/socket/SocketClient';
 import { SocketContext } from './useSocketContext';
 
-export function SocketProvider({ children, getToken }) {
+export function SocketProvider({ children }) {
   const [socket, setSocket] = useState(null);
   const [connected, setConnected] = useState(false);
   const [status, setStatus] = useState('idle');
@@ -30,13 +30,7 @@ export function SocketProvider({ children, getToken }) {
     };
 
     function start() {
-      if (!getToken()) {
-        setStatus('error');
-        return;
-      }
-
       setStatus('connecting');
-      socketClient.configure(getToken);
 
       try {
         s = socketClient.connect();
@@ -66,7 +60,7 @@ export function SocketProvider({ children, getToken }) {
       setConnected(false);
       setStatus('idle');
     };
-  }, [getToken]);
+  }, []);
 
   const emit = useCallback(
     (event, payload) => {

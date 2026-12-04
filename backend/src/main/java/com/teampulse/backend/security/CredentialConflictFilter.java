@@ -29,10 +29,11 @@ public class CredentialConflictFilter extends OncePerRequestFilter {
 	                                @NonNull FilterChain filterChain) throws ServletException, IOException {
 
 		String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
-
 		String apiKey = request.getHeader("X-API-Key");
 
-		if (authorization != null && apiKey != null) {
+		boolean isPublicApi = request.getServletPath().startsWith("/public/");
+
+		if (authorization != null || (!isPublicApi && apiKey != null)) {
 			response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
 			response.setContentType(MediaType.APPLICATION_JSON_VALUE);
 			response.setCharacterEncoding(StandardCharsets.UTF_8.name());
@@ -40,7 +41,7 @@ public class CredentialConflictFilter extends OncePerRequestFilter {
 			Map<String, Object> body = Map.of(
 					"status", 400,
 					"error", "Bad Request",
-					"message", "Multiple authentication credentials are not allowed.",
+					"message", "Unsupported authentication credentials.",
 					"path", request.getRequestURI()
 			);
 

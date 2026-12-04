@@ -1,8 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import api, {
-  setToken,
-  setRefreshToken,
-  getToken,
+  getTokenExpiry,
+  setTokenExpiry,
   clearToken,
   revokeRefreshToken,
   postWithoutSession,
@@ -16,10 +15,11 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     async function restoreSession() {
-      if (!getToken()) {
+      if (!getTokenExpiry()) {
         setLoading(false);
         return;
       }
+
       try {
         const response = await api.get('/users/me');
         setUser(response.data);
@@ -35,8 +35,7 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (email, password) => {
     const response = await api.post('/auth/login', { email, password });
-    setToken(response.data.accessToken);
-    setRefreshToken(response.data.refreshToken);
+    setTokenExpiry(response.data.accessTokenExpiresAt);
     setUser(response.data.user);
   }, []);
 
@@ -46,15 +45,14 @@ export function AuthProvider({ children }) {
 
   const verifyEmail = useCallback(async (email, code) => {
     const response = await postWithoutSession('/auth/verify-email', { email, code });
-    setToken(response.data.accessToken);
-    setRefreshToken(response.data.refreshToken);
+    setTokenExpiry(response.data.accessTokenExpiresAt);
     setUser(response.data.user);
   }, []);
 
   const loginWithGoogle = useCallback(async (idToken) => {
     const response = await postWithoutSession('/auth/google', { idToken });
-    setToken(response.data.accessToken);
-    setRefreshToken(response.data.refreshToken);
+
+    setTokenExpiry(response.data.accessTokenExpiresAt);
     setUser(response.data.user);
   }, []);
 

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { MessageSquareOff } from 'lucide-react';
 import { SocketProvider, ChatLayout } from '../features/chat';
-import { getToken } from '../lib/api';
 import { useAuth } from '../context/useAuth';
 import Spinner from '../components/Spinner';
 import EmptyState from '../components/EmptyState';
@@ -27,7 +26,7 @@ export default function ChatPage() {
 
     fetch(`${CHAT_API}/chat/rooms`, {
       signal: controller.signal,
-      headers: { Authorization: `Bearer ${getToken() ?? ''}` },
+      credentials: 'include',
     })
       .then((response) => {
         if (!cancelled) setServiceStatus(response.status >= 500 ? 'offline' : 'online');
@@ -84,7 +83,7 @@ export default function ChatPage() {
         )}
 
         {serviceStatus === 'online' && (
-          <SocketProvider getToken={getToken}>
+          <SocketProvider>
             <ChatLayout currentUserId={user.id} />
           </SocketProvider>
         )}

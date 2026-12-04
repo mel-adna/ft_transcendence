@@ -11,7 +11,7 @@ async function searchUsersByEmail(email, callerToken) {
   try {
     const res = await fetch(
       `${JAVA_API_BASE}/users/search?email=${encodeURIComponent(email.trim())}`,
-      { headers: { Authorization: `Bearer ${callerToken}` }, signal: AbortSignal.timeout(5000) },
+      { headers: { Cookie: `accessToken=${callerToken}` }, signal: AbortSignal.timeout(5000) },
     );
     if (!res.ok) return [];
 
@@ -36,7 +36,7 @@ async function listWorkspaceMemberIds(workspaceId, callerToken) {
 
   try {
     const res = await fetch(`${JAVA_API_BASE}/workspaces/${workspaceId}/members`, {
-      headers: { Authorization: `Bearer ${callerToken}` },
+      headers: { Cookie: `accessToken=${callerToken}` },
       signal: AbortSignal.timeout(5000),
     });
     if (!res.ok) return [];
@@ -68,7 +68,7 @@ async function verifyCurrentIdentity(token, expectedId, { clientIp = null, fresh
     if (hit && hit.userId === expectedId && hit.until > Date.now()) return;
   }
   try {
-    const headers = { Authorization: `Bearer ${token}` };
+    const headers = { Cookie: `accessToken=${token}` };
     if (typeof clientIp === 'string' && IP_RE.test(clientIp)) headers['X-Real-IP'] = clientIp;
     const res = await fetch(`${JAVA_API_BASE}/users/me`, { headers, signal: AbortSignal.timeout(5000) });
     if (!res.ok) {

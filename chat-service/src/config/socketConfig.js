@@ -1,8 +1,19 @@
+const CLIENT_ORIGIN = process.env.CLIENT_URL ?? 'https://localhost:8443';
+
 module.exports = {
   cors: {
-    origin: process.env.CLIENT_URL ?? 'http://localhost:5173',
+    origin: CLIENT_ORIGIN,
     methods: ['GET', 'POST'],
     credentials: true,
+  },
+  allowRequest: (req, callback) => {
+    const origin = req.headers.origin;
+
+    const allowed = origin
+      ? origin === CLIENT_ORIGIN
+      : req.headers['sec-fetch-site'] === 'same-origin';
+
+    callback(null, allowed);
   },
   transports: ['websocket', 'polling'],
   pingTimeout: parseInt(process.env.SOCKET_PING_TIMEOUT ?? '60000', 10),

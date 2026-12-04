@@ -5,12 +5,7 @@ const FATAL_REFUSALS = new Set(['AUTH_TOKEN_REVOKED', 'AUTH_PAYLOAD_INVALID']);
 class SocketClient {
   constructor() {
     this._socket = null;
-    this._tokenGetter = null;
     this._holders = 0;
-  }
-
-  configure(tokenGetter) {
-    this._tokenGetter = tokenGetter;
   }
 
   connect() {
@@ -18,16 +13,13 @@ class SocketClient {
       return this._socket;
     }
 
-    const token = this._tokenGetter?.();
-    if (!token) throw new Error('SOCKET_NO_AUTH_TOKEN');
-
     if (this._socket) {
       this._socket.connect();
       return this._socket;
     }
 
     this._socket = io(import.meta.env.VITE_WS_URL ?? 'http://localhost:5005', {
-      auth: (cb) => cb({ token: this._tokenGetter?.() }),
+      withCredentials: true,
       transports: ['websocket', 'polling'],
       reconnection: true,
       reconnectionAttempts: 10,

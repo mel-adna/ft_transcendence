@@ -35,6 +35,8 @@ import java.nio.charset.StandardCharsets;
 import com.teampulse.backend.security.JwtAuthenticationFilter;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 
 import java.time.LocalDateTime;
 import java.util.Map;
@@ -87,8 +89,15 @@ public class SecurityConfig {
 		                                                  ObjectMapper objectMapper,
 		                                                  AuthenticationProvider authenticationProvider) throws Exception {
 
+			CookieCsrfTokenRepository csrfRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+			csrfRepository.setCookieCustomizer(cookie -> cookie
+					.secure(true)
+					.sameSite("strict")
+					.path("/"));
 			http
-					.csrf(AbstractHttpConfigurer::disable)
+					.csrf(csrf -> csrf
+							.csrfTokenRepository(csrfRepository)
+							.csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
 					.cors(Customizer.withDefaults())
 					.formLogin(AbstractHttpConfigurer::disable)
 					.httpBasic(AbstractHttpConfigurer::disable)
@@ -109,8 +118,9 @@ public class SecurityConfig {
 
 					.authorizeHttpRequests(auth -> auth
 							.requestMatchers(
-									"/auth/login",
+									"/auth/csrf",
 									"/auth/signup",
+									"/auth/login",
 									"/auth/google",
 									"/auth/forgot-password",
 									"/auth/reset-password",

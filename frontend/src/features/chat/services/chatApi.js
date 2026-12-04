@@ -2,14 +2,16 @@ const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:5005/api';
 
 function authHeaders(extra = {}) {
   return {
-    Authorization: `Bearer ${localStorage.getItem('token')}`,
     'Content-Type': 'application/json',
     ...extra,
   };
 }
 
 async function request(path, options = {}) {
-  const res = await fetch(`${API_BASE}${path}`, options);
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    credentials: 'include',
+  });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.error ?? `Request failed: ${res.status}`);

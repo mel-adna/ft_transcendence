@@ -1,15 +1,15 @@
 import { useEffect, useRef } from 'react';
 import { socketClient } from '../infrastructure/socket/SocketClient';
-import { getToken } from './api';
+import { getTokenExpiry } from './api';
 
 const BURST_DELAY_MS = 400;
 
 const attemptedSockets = new WeakSet();
 
 function openSocket() {
-  if (!getToken()) return null;
+  if (!getTokenExpiry())
+    return null;
   try {
-    socketClient.configure(getToken);
     return socketClient.connect();
   } catch {
     return null;

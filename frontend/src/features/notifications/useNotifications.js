@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import api, { getErrorMessage, getToken } from '../../lib/api';
+import api, { getErrorMessage, getTokenExpiry } from '../../lib/api';
 import { useSocketEvent } from '../../lib/useDataChanged';
 
 function isSameNotification(liveItem, storedItem) {
@@ -29,7 +29,7 @@ function restoreItem(current, item, index) {
 export function useNotifications() {
   const [notifications, setNotifications] = useState([]);
   const [storedUnreadCount, setStoredUnreadCount] = useState(0);
-  const [loading, setLoading] = useState(Boolean(getToken()));
+  const [loading, setLoading] = useState(Boolean(getTokenExpiry()));
   const [error, setError] = useState(null);
   const [markedCount, setMarkedCount] = useState(0);
   const currentRequestRef = useRef(null);
@@ -37,7 +37,8 @@ export function useNotifications() {
   const refillPendingRef = useRef(false);
 
   const reload = useCallback(async () => {
-    if (!getToken()) return;
+    if (!getTokenExpiry())
+      return;
 
     const requestToken = {};
     currentRequestRef.current = requestToken;

@@ -1,9 +1,19 @@
 const socketAuthUseCase = require('../application/socket/SocketAuthUseCase');
 const socketServer = require('../infrastructure/socket/SocketServer');
+const extractAccessToken = require('./authCookie');
+
+const allowedOrigin = process.env.CLIENT_URL ?? 'https://localhost:8443';
 
 async function authMiddleware(req, res, next) {
-  const authHeader = req.headers.authorization;
-  const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null;
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+    if (req.headers.origin !== allowedOrigin) {
+      return res.status(403).json({
+        error: 'Invalid request origin',
+      });
+    }
+  }
+
+  const token = extractAccessToken(req.headers.cookie);
 
   if (!token) {
     return res.status(401).json({ error: 'Unauthorized: missing token' });

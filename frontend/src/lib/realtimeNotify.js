@@ -1,13 +1,13 @@
-import { CHAT_API_BASE, getToken } from './api';
+import { CHAT_API_BASE, getTokenExpiry } from './api';
 import { socketClient } from '../infrastructure/socket/SocketClient';
 
 function postNotify(path, body) {
-  const token = getToken();
-  if (!token) return null;
+  if (!getTokenExpiry()) return null;
+
   return fetch(`${CHAT_API_BASE}/chat/${path}`, {
     method: 'POST',
+    credentials: 'include',
     headers: {
-      Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(body),

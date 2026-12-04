@@ -4,14 +4,16 @@ import java.security.Principal;
 import java.util.Map;
 
 import com.teampulse.backend.dto.request.*;
+import com.teampulse.backend.security.JwtUtils;
 import com.teampulse.backend.security.ratelimit.RateLimit;
 import com.teampulse.backend.security.ratelimit.RateLimitKeyType;
+import com.teampulse.backend.service.AuthCookieService;
+import io.jsonwebtoken.Claims;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.web.bind.annotation.*;
 
 import com.teampulse.backend.dto.response.AuthResponse;
 import com.teampulse.backend.service.UserService;
@@ -29,6 +31,15 @@ import lombok.RequiredArgsConstructor;
 @Tag(name = "Authentication & Profile", description = "Endpoints for user identity management, registration, session renewal, and profile adjustments.")
 public class AuthController {
 	private final UserService userService;
+	private final AuthCookieService authCookieService;
+	private final JwtUtils jwtUtils;
+
+
+	@GetMapping("/csrf")
+	public ResponseEntity<Void> csrf(CsrfToken csrfToken) {
+		csrfToken.getToken();
+		return ResponseEntity.noContent().build();
+	}
 
 	@RateLimit(capacity = 4, durationInMinutes = 15, keyType = RateLimitKeyType.IP_AND_EMAIL)
 	@Operation(summary = "Register a new user", description = "Creates an inactive user account and sends a 6-digit verification code to email.")
@@ -49,8 +60,9 @@ public class AuthController {
 			@ApiResponse(responseCode = "400", description = "Invalid or expired verification code")
 	})
 	@PostMapping("/verify-email")
-	public ResponseEntity<AuthResponse> verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
-		return ResponseEntity.ok(userService.verifyEmail(request));
+	public ResponseEntity<AuthResponse> verifyEmail(@Valid @RequestBody VerifyEmailRequest request,
+	                                                HttpServletResponse response) {
+		return buildAuthResponse(userService.verifyEmail(request), response);
 	}
 
 
@@ -75,8 +87,9 @@ public class AuthController {
 			@ApiResponse(responseCode = "401", description = "Bad credentials - Invalid email or password")
 	})
 	@PostMapping("/login")
-	public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
-		return ResponseEntity.ok(userService.login(request));
+	public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request,
+	                                          HttpServletResponse response) {
+		return buildAuthResponse(userService.login(request), response);
 	}
 
 
@@ -87,8 +100,19 @@ public class AuthController {
 			@ApiResponse(responseCode = "403", description = "Forbidden - Refresh token is expired or revoked")
 	})
 	@PostMapping("/refresh")
-	public ResponseEntity<AuthResponse> refreshToken(@Valid @RequestBody RefreshTokenRequest request) {
-		return ResponseEntity.ok(userService.refreshToken(request));
+	public ResponseEntity<AuthResponse> refreshToken(
+			@CookieValue(
+					name = AuthCookieService.REFRESH_TOKEN,
+					required = false
+			) String refreshToken, HttpServletResponse response) {
+
+		RefreshTokenRequest request = new RefreshTokenRequest();
+		request.setRefreshToken(refreshToken);
+
+		return buildAuthResponse(
+				userService.refreshToken(request),
+				response
+		);
 	}
 
 
@@ -114,8 +138,15 @@ public class AuthController {
 			@ApiResponse(responseCode = "400", description = "Invalid request payload")
 	})
 	@PostMapping("/logout")
-	public ResponseEntity<Void> logout(@Valid @RequestBody RefreshTokenRequest request) {
-		userService.logout(request.getRefreshToken());
+	public ResponseEntity<Void> logout(
+			@CookieValue(
+					name = AuthCookieService.REFRESH_TOKEN,
+					required = false
+			) String refreshToken, HttpServletResponse response) {
+
+		userService.logout(refreshToken);
+		authCookieService.clearAuthCookies(response);
+
 		return ResponseEntity.noContent().build();
 	}
 
@@ -153,7 +184,23 @@ public class AuthController {
 			@ApiResponse(responseCode = "401", description = "Invalid Google ID Token")
 	})
 	@PostMapping("/google")
-	public ResponseEntity<AuthResponse> googleLogin(@Valid @RequestBody GoogleLoginRequest request) {
-		return ResponseEntity.ok(userService.googleLogin(request));
+	public ResponseEntity<AuthResponse> googleLogin(@Valid @RequestBody GoogleLoginRequest request,
+	                                                HttpServletResponse response) {
+		return buildAuthResponse(userService.googleLogin(request), response);
+	}
+
+	private ResponseEntity<AuthResponse> buildAuthResponse(AuthResponse auth, HttpServletResponse response) {
+		authCookieService.setAuthCookies(response, auth.getAccessToken(), auth.getRefreshToken());
+
+		return ResponseEntity.ok(
+				AuthResponse.builder()
+						.user(auth.getUser())
+						.accessTokenExpiresAt(
+								jwtUtils.extractClaim(
+										auth.getAccessToken(),
+										Claims::getExpiration
+								).getTime()
+						)
+						.build());
 	}
 }
