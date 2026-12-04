@@ -37,7 +37,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 @RateLimit(capacity = 60, durationInMinutes = 1, keyType = RateLimitKeyType.IP)
 @Tag(name = "Notification Management", description = "High-performance production endpoints for retrieving and mutating user notification states.")
-@SecurityRequirement(name = "bearerAuth")
+@SecurityRequirement(name = "cookieAuth")
 public class NotificationController {
 
     private final NotificationService notificationService;

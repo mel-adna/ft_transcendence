@@ -909,7 +909,8 @@ public class UserService {
 
 
 	private String getUserAgent() {
-		if (httpServletRequest == null) return "Unknown";
+		if (httpServletRequest == null)
+			return "Unknown";
 		String userAgent = httpServletRequest.getHeader("User-Agent");
 		return userAgent != null ? userAgent : "Unknown";
 	}

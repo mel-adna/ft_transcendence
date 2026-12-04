@@ -29,7 +29,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @RateLimit(capacity = 60, durationInMinutes = 1, keyType = RateLimitKeyType.IP)
 @Tag(name = "Workspace Stats & Analytics", description = "Endpoints for workspace-isolated task statistics and analytics.")
-@SecurityRequirement(name = "bearerAuth")
+@SecurityRequirement(name = "cookieAuth")
 public class StatsController {
 
 	private final WorkspaceStatsService workspaceStatsService;

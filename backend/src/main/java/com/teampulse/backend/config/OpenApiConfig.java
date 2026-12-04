@@ -7,7 +7,6 @@ import org.springframework.context.annotation.Configuration;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
-import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.springframework.context.annotation.Profile;
 
@@ -17,7 +16,7 @@ public class OpenApiConfig {
 
 	@Bean
 	public OpenAPI teamPulseOpenApi() {
-		final String jwtSchemeName = "bearerAuth";
+		final String jwtSchemeName = "cookieAuth";
 		final String apiKeySchemeName = "apiKeyAuth";
 
 		return new OpenAPI()
@@ -25,20 +24,16 @@ public class OpenApiConfig {
 						.title("Team-Pulse Dashboard API")
 						.version("1.0")
 						.description("Backend RESTful API documentation for Team-Pulse Task Management and Collaboration Platform."))
-				.addSecurityItem(new SecurityRequirement()
-						.addList(jwtSchemeName)
-						.addList(apiKeySchemeName))
 				.components(new Components()
 						.addSecuritySchemes(jwtSchemeName,
 								new SecurityScheme()
-										.name(jwtSchemeName)
-										.type(SecurityScheme.Type.HTTP)
-										.scheme("bearer")
-										.bearerFormat("JWT")
-										.description("Enter your JWT Access Token to access secured endpoints."))
+										.name("accessToken")
+										.type(SecurityScheme.Type.APIKEY)
+										.in(SecurityScheme.In.COOKIE)
+										.description("JWT authentication using HttpOnly cookies. Log in through TeamPulse first."))
 						.addSecuritySchemes(apiKeySchemeName,
 								new SecurityScheme()
-										.name("X-API-KEY")
+										.name("X-API-Key")
 										.type(SecurityScheme.Type.APIKEY)
 										.in(SecurityScheme.In.HEADER)
 										.description("Enter your Public API Key")));
