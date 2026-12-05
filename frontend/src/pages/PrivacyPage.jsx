@@ -2,7 +2,7 @@ import LegalPage, { LegalSection } from '../components/LegalPage';
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="October 24, 2026">
+    <LegalPage title="Privacy Policy" updated="December 5, 2026">
       <p className="text-sm leading-relaxed text-muted">
         Team Pulse is a student software project built to manage tasks and communication inside
         small teams. This page explains, in plain terms, what information the application stores
@@ -40,6 +40,38 @@ export default function PrivacyPage() {
         avatar images, which are kept in the project's own MinIO storage. Both run as part of the
         application. There is no external analytics service and no third-party data broker
         involved in running Team Pulse.
+      </LegalSection>
+
+      <LegalSection title="Cookies and browser storage">
+        <p>
+          Team Pulse sets three cookies. All three are needed to keep you signed in, and none is
+          used for tracking or advertising:
+        </p>
+        <ul className="mt-3 list-disc space-y-2 pl-5">
+          <li>
+            <strong className="font-semibold text-white">accessToken</strong> proves who you are on
+            each request. It lasts 15 minutes and is renewed while you use the app.
+          </li>
+          <li>
+            <strong className="font-semibold text-white">refreshToken</strong> renews the
+            accessToken. It lasts 7 days and is only sent to the app&apos;s sign-in addresses.
+          </li>
+          <li>
+            <strong className="font-semibold text-white">XSRF-TOKEN</strong> is a random value that
+            proves a change, such as saving a task, came from this app and not from another
+            website. It is deleted when you close the browser.
+          </li>
+        </ul>
+        <p className="mt-3">
+          The first two cannot be read by scripts in the page. All three are only sent over HTTPS,
+          and only to Team Pulse. If you use Sign in with Google, Google&apos;s sign-in button also
+          stores a cookie named g_state, which Google uses to remember the state of its sign-in
+          prompt.
+        </p>
+        <p className="mt-3">
+          Your browser&apos;s local storage keeps the time your sign-in expires and the team you
+          last opened, so the app can reopen where you left off. Signing out removes both.
+        </p>
       </LegalSection>
 
       <LegalSection title="Third-Party Services">

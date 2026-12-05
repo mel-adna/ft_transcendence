@@ -256,7 +256,7 @@ Why we chose each module, and how it works:
 ### szemmour
 
 - The frontend core, every screen except the chat, the bell and the dashboard charts: sign up, sign in, password reset, teams, colleagues and invitations, the task board, settings and the legal pages.
-- `lib/api.js` (the token on every request, renewed before it expires), the live updates (`lib/realtimeNotify.js`, `useDataChanged`), and the CSV task import and export.
+- `lib/api.js` (requests that carry the sign-in cookies and the CSRF token, and a session renewed before it expires, one tab at a time), the live updates (`lib/realtimeNotify.js`, `useDataChanged`), and the CSV task import and export.
 - Modules: the design system and the browser support, and the frontend half of Frameworks, Organization system, OAuth, Public API, GDPR and collaboration.
 - Team work: reviewed and merged pull requests, kept the status page, and sent bugs to their owners.
 - Challenges: 334 hand-written colours in 26 files became 12 tokens. Expired tokens printed red console errors, so tokens now renew a minute early, and two tabs never renew at the same moment. Live refetches closed open forms until they were made quiet.
