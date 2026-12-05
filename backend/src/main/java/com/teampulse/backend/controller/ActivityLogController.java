@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import com.teampulse.backend.security.ratelimit.RateLimit;
 import com.teampulse.backend.security.ratelimit.RateLimitKeyType;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.web.PageableDefault;
@@ -27,6 +28,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 @RateLimit(capacity = 30, durationInMinutes = 1, keyType = RateLimitKeyType.IP)
 @Tag(name = "Activity Logs", description = "Endpoints for retrieving activity trail history.")
+@SecurityRequirement(name = "cookieAuth")
 public class ActivityLogController {
 	private final ActivityLogService activityLogService;
 

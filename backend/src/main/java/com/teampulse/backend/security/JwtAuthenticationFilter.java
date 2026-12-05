@@ -1,6 +1,7 @@
 package com.teampulse.backend.security;
 
 import java.io.IOException;
+import java.util.UUID;
 
 import com.teampulse.backend.service.AuthCookieService;
 import jakarta.servlet.http.Cookie;
@@ -55,14 +56,22 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                 if (jwtUtils.isTokenValid(jwt, userDetails) && userDetails.isEnabled() && userDetails.isAccountNonLocked()) {
 
+                    if (!(userDetails instanceof UserPrincipal principal)) {
+                        throw new JwtException("Invalid user principal");
+                    }
+
+                    UUID tokenUserId = jwtUtils.extractUserId(jwt);
+                    UUID currentUserId = principal.getUser().getId();
+
+                    if (!tokenUserId.equals(currentUserId)) {
+                        throw new JwtException("JWT user ID mismatch");
+                    }
+
                     Long tokenSv = jwtUtils.extractSecurityVersion(jwt);
-                    if (userDetails instanceof UserPrincipal principal) {
-                        Long currentSv = principal.getUser().getSecurityVersion();
-                        if (tokenSv == null || !tokenSv.equals(currentSv)) {
-                            log.warn("JWT rejected due to security version mismatch | Path: {}", request.getRequestURI());
-                            filterChain.doFilter(request, response);
-                            return;
-                        }
+                    Long currentSv = principal.getUser().getSecurityVersion();
+
+                    if (tokenSv == null || !tokenSv.equals(currentSv)) {
+                        throw new JwtException("JWT security version mismatch");
                     }
 
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(

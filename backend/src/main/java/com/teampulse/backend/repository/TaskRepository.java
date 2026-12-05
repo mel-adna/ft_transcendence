@@ -19,8 +19,6 @@ public interface TaskRepository extends JpaRepository<Task, UUID> {
 	@Query("SELECT t FROM Task t LEFT JOIN FETCH t.creator LEFT JOIN FETCH t.assignee WHERE t.workspace.id = :workspaceId")
 	Page<Task> findByWorkspaceId(@Param("workspaceId") UUID workspaceId, Pageable pageable);
 
-	List<Task> findByWorkspaceId(UUID workspaceId);
-
 	@Query(value = "SELECT t.status, COUNT(t.id) FROM tasks t WHERE t.deleted = false AND t.workspace_id = :workspaceId " +
 			"AND (CAST(:status AS varchar) IS NULL OR t.status = CAST(:status AS varchar)) " +
 			"AND (CAST(:priority AS varchar) IS NULL OR t.priority = CAST(:priority AS varchar) OR (CAST(:priority AS varchar) = 'MEDIUM' AND t.priority IS NULL)) " +

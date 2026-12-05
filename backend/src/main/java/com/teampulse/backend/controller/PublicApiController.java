@@ -39,7 +39,7 @@ import java.util.UUID;
 @RequestMapping("/public")
 @RequiredArgsConstructor
 @Tag(name = "Public API", description = "Public endpoints protected by X-API-KEY header")
-@SecurityRequirement(name = "X-API-KEY")
+@SecurityRequirement(name = "apiKeyAuth")
 public class PublicApiController {
 
 	private final UserRepository userRepository;

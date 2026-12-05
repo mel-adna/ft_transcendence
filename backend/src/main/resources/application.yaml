@@ -116,6 +116,13 @@ app:
   redis:
     channel: ${REDIS_CHANNEL:teampulse-realtime-events}
 
+springdoc:
+  swagger-ui:
+    csrf:
+      enabled: true
+      cookie-name: XSRF-TOKEN
+      header-name: X-XSRF-TOKEN
+
 
 logging:
   level:

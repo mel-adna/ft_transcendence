@@ -63,7 +63,7 @@ function httpMetricsMiddleware(req, res, next) {
     const durationSeconds = Number(process.hrtime.bigint() - start) / 1e9;
     const route = req.route?.path
       ? (req.baseUrl || '') + req.route.path
-      : req.path;
+      : 'UNMATCHED';
     httpRequestDuration.observe(
       { method: req.method, route, status_code: res.statusCode },
       durationSeconds,

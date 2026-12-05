@@ -31,13 +31,6 @@ public interface WorkspaceInvitationRepository extends JpaRepository<WorkspaceIn
 
 	boolean existsByWorkspaceIdAndInviteeEmailAndStatus(UUID workspaceId, String inviteeEmail, InvitationStatus status);
 
-	Optional<WorkspaceInvitation> findByWorkspaceIdAndInviteeEmailAndStatus(UUID workspaceId, String inviteeEmail, InvitationStatus status);
-
-	List<WorkspaceInvitation> findByWorkspaceId(UUID workspaceId);
-
-	@Modifying
-	void deleteByInviter(User inviter);
-
 	@Modifying
 	void deleteByInviterId(UUID inviterId);
 

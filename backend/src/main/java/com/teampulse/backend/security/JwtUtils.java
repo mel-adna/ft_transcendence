@@ -3,10 +3,12 @@ package com.teampulse.backend.security;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Function;
 
 import javax.crypto.SecretKey;
 
+import io.jsonwebtoken.MalformedJwtException;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -94,6 +96,18 @@ public class JwtUtils {
 		return extractClaim(token, Claims::getExpiration);
 	}
 
+	public UUID extractUserId(String token) {
+		String userId = extractClaim(token,
+				claims -> claims.get("id", String.class));
+
+		if (userId == null || userId.isBlank()) {
+			throw new MalformedJwtException(
+					"Missing user ID claim");
+		}
+
+		return UUID.fromString(userId);
+	}
+
 	private Claims extractAllClaims(String token) {
 		Claims claims = Jwts.parser()
 				.verifyWith(getSignInKey())
@@ -102,7 +116,7 @@ public class JwtUtils {
 				.getPayload();
 		if (claims.getSubject() == null || claims.getSubject().isBlank()
 				|| claims.getExpiration() == null || claims.getIssuedAt() == null) {
-			throw new io.jsonwebtoken.MalformedJwtException("Missing required access token claims");
+			throw new MalformedJwtException("Missing required access token claims");
 		}
 		return claims;
 	}

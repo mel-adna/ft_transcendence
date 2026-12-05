@@ -1,5 +1,6 @@
 package com.teampulse.backend.service;
 
+import com.teampulse.backend.dto.messaging.UnifiedEvent;
 import com.teampulse.backend.exception.UnauthorizedAccessException;
 import com.teampulse.backend.model.RefreshToken;
 import com.teampulse.backend.model.User;
@@ -20,6 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.Map;
+import java.util.UUID;
 
 
 @Slf4j
@@ -29,6 +32,7 @@ import java.util.Base64;
 public class RefreshTokenService {
 	private final RefreshTokenRepository refreshTokenRepository;
 	private final UserRepository userRepository;
+	private final RedisEventPublisherService redisEventPublisherService;
 	private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
 	@Value("${app.jwt.refresh-expiration-ms}")
@@ -97,6 +101,8 @@ public class RefreshTokenService {
 			refreshTokenRepository.deleteByUserId(user.getId());
 			refreshTokenRepository.flush();
 
+			publishSecurityChanged(user);
+
 			throw new UnauthorizedAccessException("Refresh token reuse detected. Please log in again.");
 		}
 
@@ -145,5 +151,23 @@ public class RefreshTokenService {
 	private String truncateUserAgent(String userAgent) {
 		if (userAgent == null) return null;
 		return userAgent.length() > 512 ? userAgent.substring(0, 512) : userAgent;
+	}
+
+	private void publishSecurityChanged(User user) {
+		UnifiedEvent event = UnifiedEvent.builder()
+				.eventId(UUID.randomUUID())
+				.type("USER")
+				.action("SECURITY_CHANGED")
+				.recipientId(user.getId())
+				.senderId(user.getId())
+				.entityType("USER")
+				.entityId(user.getId().toString())
+				.payload(Map.<String, Object>of(
+						"userId", user.getId().toString(),
+						"securityVersion", user.getSecurityVersion()))
+				.timestamp(Instant.now())
+				.build();
+
+		redisEventPublisherService.publish(event);
 	}
 }

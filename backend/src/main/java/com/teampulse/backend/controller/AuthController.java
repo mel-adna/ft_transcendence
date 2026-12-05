@@ -66,7 +66,7 @@ public class AuthController {
 	}
 
 
-	@RateLimit(capacity = 3, durationInMinutes = 60, keyType = RateLimitKeyType.EMAIL)
+	@RateLimit(capacity = 3, durationInMinutes = 60, keyType = RateLimitKeyType.IP_AND_EMAIL)
 	@Operation(summary = "Resend verification code", description = "Generates a new 6-digit verification code and emails it to the user if the account is unverified.")
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "Verification code resent successfully"),
@@ -151,7 +151,7 @@ public class AuthController {
 	}
 
 
-	@RateLimit(capacity = 3, durationInMinutes = 60, keyType = RateLimitKeyType.EMAIL)
+	@RateLimit(capacity = 3, durationInMinutes = 60, keyType = RateLimitKeyType.IP_AND_EMAIL)
 	@Operation(summary = "Initiate password reset sequence", description = "Generates a secure token and sends a recovery link to the user's email if the account exists.")
 	@ApiResponses({
 			@ApiResponse(responseCode = "200", description = "If the email exists, a password reset link has been dispatched.")

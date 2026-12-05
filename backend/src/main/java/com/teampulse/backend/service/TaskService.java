@@ -241,6 +241,9 @@ public class TaskService {
 
 		WorkspaceMember member = getWorkspaceMemberOrThrow(task.getWorkspace().getId(), email);
 
+		if (member.getRole() == WorkspaceMemberRole.VIEWER)
+			throw new UnauthorizedAccessException("Viewer role not allowed to delete tasks");
+
 		boolean isAdmin = member.getRole() == WorkspaceMemberRole.ADMIN;
 		boolean isCreator = task.getCreator() != null && task.getCreator().getEmail() != null && task.getCreator().getEmail().equals(email);
 

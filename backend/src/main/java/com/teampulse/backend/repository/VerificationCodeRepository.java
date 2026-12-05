@@ -31,8 +31,4 @@ public interface VerificationCodeRepository extends JpaRepository<VerificationCo
 	@Modifying
 	@Query("DELETE FROM VerificationCode v WHERE v.user.id IN :userIds")
 	void deleteByUserIdIn(@Param("userIds") List<UUID> userIds);
-
-	@Modifying
-	@Query("DELETE FROM VerificationCode v WHERE v.user.enabled = false AND v.user.createdAt < :cutoffDate")
-	void deleteUnverifiedCodesBefore(@Param("cutoffDate") LocalDateTime cutoffDate);
 }

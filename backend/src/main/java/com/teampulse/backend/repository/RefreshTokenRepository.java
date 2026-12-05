@@ -18,14 +18,10 @@ import java.util.UUID;
 
 @Repository
 public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID> {
-	Optional<RefreshToken> findByTokenHash(String tokenHash);
 
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("SELECT r FROM RefreshToken r JOIN FETCH r.user WHERE r.tokenHash = :tokenHash")
 	Optional<RefreshToken> findForRotationByHash(@Param("tokenHash") String tokenHash);
-
-	@Modifying(clearAutomatically = true, flushAutomatically = true)
-	int deleteByUser(User user);
 
 	@Modifying(clearAutomatically = true, flushAutomatically = true)
 	@Query("DELETE FROM RefreshToken r WHERE r.user.id = :userId")

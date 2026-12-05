@@ -44,7 +44,7 @@ scrape_configs:
         labels:
           service: 'containers'
           tier: 'infrastructure'
-    relabel_configs:
+    metric_relabel_configs:
       - source_labels: [container_label_com_docker_compose_service]
         target_label: container
       - source_labels: [name]
