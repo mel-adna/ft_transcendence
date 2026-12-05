@@ -5,6 +5,7 @@ const EXPIRY_KEY = 'accessTokenExpiresAt';
 const RENEW_BEFORE_EXPIRY_MS = 60 * 1000;
 const RENEW_SPREAD_MS = 30 * 1000;
 const RENEW_RETRY_MS = 15 * 1000;
+const REFRESH_LOCK = 'teampulse-token-refresh';
 
 let renewTimer = null;
 
@@ -98,9 +99,13 @@ export async function revokeRefreshToken() {
     await refreshPromise.catch(() => {});
   }
 
-  await api.post('/auth/logout');
-
-  clearToken();
+  try {
+    await api.post('/auth/logout');
+  } catch {
+    // Sign out of this browser even when the server does not answer.
+  } finally {
+    clearToken();
+  }
 }
 
 const api = axios.create({
@@ -167,19 +172,34 @@ function goToLogin() {
 
 let refreshPromise = null;
 
+function requestRefresh() {
+  return api.post('/auth/refresh').then((response) => {
+    setTokenExpiry(response.data.accessTokenExpiresAt);
+    socketClient.updateToken();
+    return response.data;
+  });
+}
+
+function refreshAcrossTabs() {
+  const expiryBefore = getTokenExpiry();
+  if (!navigator.locks) return requestRefresh();
+
+  return navigator.locks.request(REFRESH_LOCK, () => {
+    const expiry = getTokenExpiry();
+    if (expiry !== null && expiry !== expiryBefore && !expiresSoon()) {
+      scheduleRenewal();
+      socketClient.updateToken();
+      return { accessTokenExpiresAt: expiry };
+    }
+    return requestRefresh();
+  });
+}
+
 export function refreshAccessToken() {
   if (!refreshPromise) {
-    refreshPromise = api
-      .post('/auth/refresh')
-      .then((response) => {
-        setTokenExpiry(response.data.accessTokenExpiresAt);
-
-        socketClient.updateToken();
-        return response.data;
-      })
-      .finally(() => {
-        refreshPromise = null;
-      });
+    refreshPromise = refreshAcrossTabs().finally(() => {
+      refreshPromise = null;
+    });
   }
   return refreshPromise;
 }

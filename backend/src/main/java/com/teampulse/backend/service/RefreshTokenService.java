@@ -121,11 +121,8 @@ public class RefreshTokenService {
 		boolean agentMismatch = token.getUserAgent() != null && !token.getUserAgent().equals(truncatedUserAgent);
 
 		if (agentMismatch) {
-			log.warn("Client mismatch for user: {}. Agent mismatch: {}",
-					EmailUtils.maskEmail(token.getUser().getEmail()), agentMismatch);
-			refreshTokenRepository.delete(token);
-			refreshTokenRepository.flush();
-			throw new UnauthorizedAccessException("Security alert: Client context mismatch. Session invalidated.");
+			log.warn("User-Agent changed during session for user: {}",
+					EmailUtils.maskEmail(token.getUser().getEmail()));
 		}
 
 		token.setConsumed(true);
