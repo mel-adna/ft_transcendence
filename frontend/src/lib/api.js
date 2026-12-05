@@ -180,10 +180,6 @@ function requestRefresh() {
   });
 }
 
-// Every tab sends the same refresh cookie, and the backend treats a refresh
-// token used twice as stolen and signs the user out everywhere. The lock makes
-// tabs take turns: a tab that waited first checks whether another tab renewed
-// in the meantime, and uses that renewal instead of sending the old cookie.
 function refreshAcrossTabs() {
   const expiryBefore = getTokenExpiry();
   if (!navigator.locks) return requestRefresh();

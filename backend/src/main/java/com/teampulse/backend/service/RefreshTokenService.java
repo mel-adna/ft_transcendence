@@ -120,8 +120,6 @@ public class RefreshTokenService {
 		String truncatedUserAgent = truncateUserAgent(currentUserAgent);
 		boolean agentMismatch = token.getUserAgent() != null && !token.getUserAgent().equals(truncatedUserAgent);
 
-		// A User-Agent can change inside one session: a browser update, or DevTools
-		// device mode. Log it, but keep the session.
 		if (agentMismatch) {
 			log.warn("User-Agent changed during session for user: {}",
 					EmailUtils.maskEmail(token.getUser().getEmail()));
