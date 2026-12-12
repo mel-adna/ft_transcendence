@@ -80,11 +80,11 @@ export default function NotificationBell({
         <div
           role="region"
           aria-label="Notifications panel"
-          className="absolute right-0 z-50 mt-2 w-[calc(100vw-2rem)] sm:w-96 max-w-sm rounded-2xl border border-card bg-panel p-1 shadow-2xl backdrop-blur-md"
+          className="absolute right-0 z-50 mt-2 w-[calc(100vw-2rem)] sm:w-96 max-w-sm rounded-xl border border-card bg-panel p-1 shadow-2xl"
         >
-          <div className="flex items-center justify-between border-b border-card/80 px-4 py-3">
+          <div className="flex items-center justify-between border-b border-card px-4 py-3">
             <div className="flex items-center gap-2">
-              <h3 className="text-sm font-bold text-white">Notifications</h3>
+              <h3 className="text-sm font-semibold text-white">Notifications</h3>
               {unreadCount > 0 && (
                 <span className="rounded-full border border-primary/25 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
                   {badgeText}
@@ -122,7 +122,7 @@ export default function NotificationBell({
               <p className="text-xs font-medium text-muted">No new notifications</p>
             </div>
           ) : (
-            <div className="max-h-80 overflow-y-auto divide-y divide-card/40 [scrollbar-color:rgba(113,113,122,0.3)_transparent] [scrollbar-width:thin]">
+            <div className="max-h-80 overflow-y-auto divide-y divide-card/60 [scrollbar-color:var(--color-card)_transparent] [scrollbar-width:thin]">
               {notifications.map((item) => (
                 <button
                   type="button"
@@ -136,7 +136,7 @@ export default function NotificationBell({
                     <p className="text-xs font-medium leading-relaxed text-white break-words">
                       {item.message}
                     </p>
-                    <span className="mt-1 block text-[10px] text-muted/80">
+                    <span className="mt-1 block font-mono text-[10px] text-muted">
                       {formatRelativeTime(item.createdAt)}
                     </span>
                   </div>

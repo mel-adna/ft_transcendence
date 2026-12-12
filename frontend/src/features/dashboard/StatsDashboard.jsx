@@ -34,32 +34,58 @@ import Avatar from '../../components/Avatar';
 import EmptyState from '../../components/EmptyState';
 import ErrorState from '../../components/ErrorState';
 import Spinner from '../../components/Spinner';
+import interLatinUrl from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
 
 const CHART_HEIGHT = 240;
 
-const CHART = {
-  primary: '#3B82F6',
-  muted: '#71717A',
-  panel: '#181824',
-  canvas: '#0c0c14',
-  mutedLine: 'rgba(113, 113, 122, 0.2)',
+// The charts and the PDF export need plain colour values, so they are read from the design
+// tokens in index.css once the page is styled. The values below are only used if a token is
+// missing.
+const TOKEN_FALLBACK = {
+  accent: '#3B82F6',
+  ink: '#ededed',
+  muted: '#8f8f8f',
+  line: '#262626',
+  panel: '#111111',
+  canvas: '#0a0a0a',
+  mono: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
 };
 
-const TOOLTIP_STYLE = {
-  background: CHART.panel,
-  border: `1px solid ${CHART.mutedLine}`,
-  borderRadius: '12px',
-  color: '#fff',
-};
+// Darkest step of the neutral ramp the status and priority charts share. It keeps 3:1 against
+// the panel, so the faintest mark is still readable.
+const RAMP_FAINT = '#606060';
 
-const AXIS_PROPS = {
-  stroke: CHART.muted,
-  opacity: 0.8,
-  fontSize: 11,
-  fontWeight: 600,
-  tickLine: false,
-  axisLine: false,
-};
+// The PDF export draws the dashboard inside an image, where the page's fonts are not
+// available. Handing it Inter keeps every text the same width as on screen, so nothing wraps
+// or gets cut in the PDF.
+let exportFontCss = null;
+
+async function loadExportFontCss() {
+  if (exportFontCss) return exportFontCss;
+  const blob = await (await fetch(interLatinUrl)).blob();
+  const dataUrl = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+  exportFontCss = `@font-face{font-family:'Inter Variable';font-style:normal;font-weight:100 900;src:url(${dataUrl}) format('woff2');}`;
+  return exportFontCss;
+}
+
+function readChartTokens() {
+  const styles = getComputedStyle(document.documentElement);
+  const token = (name, fallback) => styles.getPropertyValue(name).trim() || fallback;
+  return {
+    accent: token('--color-primary', TOKEN_FALLBACK.accent),
+    ink: token('--color-ink', TOKEN_FALLBACK.ink),
+    muted: token('--color-muted', TOKEN_FALLBACK.muted),
+    line: token('--color-card', TOKEN_FALLBACK.line),
+    panel: token('--color-panel', TOKEN_FALLBACK.panel),
+    canvas: token('--color-canvas', TOKEN_FALLBACK.canvas),
+    mono: token('--font-mono', TOKEN_FALLBACK.mono),
+  };
+}
 
 const RANGE_OPTIONS = [
   { value: 7, label: '7 Days' },
@@ -83,29 +109,21 @@ const PRIORITY_FILTERS = [
 const NO_FILTERS = { status: '', priority: '', assigneeId: '' };
 
 const controlClass =
-  'rounded-lg border border-muted/20 bg-canvas/60 px-2 py-1 text-xs font-semibold text-white focus:border-primary focus:outline-none';
+  'rounded-lg border border-muted/25 bg-canvas px-2 py-1 text-xs font-medium text-white focus:border-primary focus:outline-none';
+
+const tileClass = 'min-w-0 rounded-xl border border-card bg-panel';
+
+const scrollClass = '[scrollbar-color:var(--color-card)_transparent] [scrollbar-width:thin]';
 
 function toDateInput(date) {
   return date.toLocaleDateString('en-CA');
 }
 
 const TONE_STYLE = {
-  done: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400',
-  active: 'border-primary/30 bg-primary/10 text-primary',
-  danger: 'border-rose-500/30 bg-rose-500/10 text-rose-300',
+  done: 'border-success/30 bg-success/10 text-success',
+  active: 'border-muted/30 bg-white/5 text-body',
+  danger: 'border-danger/30 bg-danger/10 text-danger',
   neutral: 'border-muted/30 bg-muted/10 text-muted',
-};
-
-const STATUS_COLORS = {
-  TODO: '#71717A',
-  DOING: '#3B82F6',
-  DONE: '#34D399',
-};
-
-const PRIORITY_COLORS = {
-  LOW: '#38BDF8',
-  MEDIUM: '#FBBF24',
-  HIGH: '#F43F5E',
 };
 
 function formatRelativeTime(value) {
@@ -122,31 +140,47 @@ function formatRelativeTime(value) {
   return `${days} day${days === 1 ? '' : 's'} ago`;
 }
 
-function StatCard({ icon: Icon, label, value, badge, subtitle }) {
+function StatCard({ icon: Icon, label, value, note, className = '' }) {
   return (
-    <div className="flex flex-col justify-between rounded-2xl border border-card bg-panel p-4 sm:p-5 shadow-lg transition-all hover:border-muted/30 min-h-[124px]">
+    <div className={`${tileClass} flex min-h-[104px] flex-col justify-between p-4 sm:p-5 ${className}`}>
       <div className="flex items-center justify-between gap-2">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-muted/20 bg-canvas/60 text-primary shrink-0">
-          <Icon size={18} />
-        </div>
-        {badge ? (
-          <span className="truncate rounded-full border border-primary/25 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
-            {badge}
-          </span>
-        ) : subtitle ? (
-          <span className="truncate text-[11px] font-medium text-muted">
-            {subtitle}
-          </span>
-        ) : null}
+        <span className="truncate text-[13px] font-medium text-muted">{label}</span>
+        <Icon size={15} className="shrink-0 text-muted" />
       </div>
-      <div className="mt-3.5">
-        <span className="block text-[10px] font-bold uppercase tracking-wider text-muted">
-          {label}
-        </span>
-        <div className="mt-0.5 text-2xl font-extrabold tracking-tight text-white sm:text-[26px]">
+      <div className="mt-3 flex items-baseline justify-between gap-2">
+        <span className="text-[28px] font-semibold leading-none tracking-tight text-white">
           {typeof value === 'number' ? value.toLocaleString() : value}
-        </div>
+        </span>
+        {note ? <span className="truncate font-mono text-[11px] text-muted">{note}</span> : null}
       </div>
+    </div>
+  );
+}
+
+function Meter({ percent, label, className = '' }) {
+  const width = Math.min(100, Math.max(0, Number(percent) || 0));
+  return (
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={width}
+      className={`h-1.5 overflow-hidden rounded-full bg-primary/20 ${className}`}
+    >
+      <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${width}%` }} />
+    </div>
+  );
+}
+
+function TileHeader({ icon: Icon, title, note }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+      <div className="flex items-center gap-2">
+        {Icon ? <Icon size={16} className="shrink-0 text-muted" /> : null}
+        <h3 className="whitespace-nowrap text-sm font-semibold text-white">{title}</h3>
+      </div>
+      {note ? <span className="code-comment text-[11px] text-muted">{note}</span> : null}
     </div>
   );
 }
@@ -169,19 +203,23 @@ function FilterSelect({ label, allLabel, value, options, onChange, className = '
 
 function ChartLegend({ items, total }) {
   return (
-    <div className="mt-4 grid grid-cols-3 gap-2 border-t border-card/60 pt-3 text-center">
+    <div className="mt-4 grid grid-cols-3 gap-2 border-t border-card pt-3 text-center">
       {items.map((item) => (
         <div key={item.key} className="flex flex-col items-center">
           <div className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: item.color }} />
-            <span className="text-[11px] font-semibold text-muted">{item.name}</span>
+            <span className="h-2 w-2 rounded-[2px]" style={{ backgroundColor: item.color }} />
+            <span className="whitespace-nowrap text-[11px] font-medium text-muted">{item.name}</span>
           </div>
-          <span className="mt-1 text-sm font-bold text-white">{item.value}</span>
-          <span className="text-[10px] text-muted">{Math.round((item.value / total) * 100)}%</span>
+          <span className="mt-1 text-sm font-semibold text-white">{item.value}</span>
+          <span className="font-mono text-[10px] text-muted">{Math.round((item.value / total) * 100)}%</span>
         </div>
       ))}
     </div>
   );
+}
+
+function tasksLabel(count) {
+  return `${count} task${count === 1 ? '' : 's'}`;
 }
 
 function labelOf(options, value) {
@@ -203,6 +241,26 @@ export default function StatsDashboard({
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState(false);
   const dashboardRef = useRef(null);
+  const chart = useMemo(() => readChartTokens(), []);
+  const ramp = [RAMP_FAINT, chart.muted, chart.ink];
+
+  const axisProps = {
+    stroke: chart.muted,
+    tick: { fill: chart.muted, fontSize: 11, fontFamily: chart.mono },
+    tickLine: false,
+    axisLine: false,
+  };
+  const tooltipProps = {
+    contentStyle: {
+      background: chart.panel,
+      border: `1px solid ${chart.line}`,
+      borderRadius: '8px',
+      padding: '8px 10px',
+      fontSize: 12,
+    },
+    labelStyle: { color: chart.muted, fontFamily: chart.mono, fontSize: 11 },
+    itemStyle: { color: chart.ink },
+  };
 
   if (filtersWorkspaceId !== workspaceId) {
     setFiltersWorkspaceId(workspaceId);
@@ -250,20 +308,25 @@ export default function StatsDashboard({
     setExporting(true);
     setExportError(false);
     try {
-      const [{ toJpeg }, { jsPDF }] = await Promise.all([import('html-to-image'), import('jspdf')]);
+      const [{ toJpeg }, { jsPDF }, fontEmbedCSS] = await Promise.all([
+        import('html-to-image'),
+        import('jspdf'),
+        loadExportFontCss().catch(() => null),
+      ]);
       const width = node.offsetWidth;
       const height = node.offsetHeight;
       const image = await toJpeg(node, {
         width,
         height,
-        backgroundColor: CHART.canvas,
+        backgroundColor: chart.canvas,
         pixelRatio: 2,
         quality: 0.92,
         cacheBust: false,
         imagePlaceholder:
-          'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="15" fill="%2327272a"/></svg>',
+          'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="15" fill="%23262626"/></svg>',
         filter: (element) => element.dataset?.pdfIgnore === undefined,
         skipFonts: true,
+        ...(fontEmbedCSS ? { fontEmbedCSS } : {}),
       });
       const pdf = new jsPDF({
         orientation: width > height ? 'landscape' : 'portrait',
@@ -291,16 +354,16 @@ export default function StatsDashboard({
 
   const statusDist = stats.statusDistribution ?? {};
   const statusData = [
-    { key: 'TODO', name: 'To Do', value: statusDist.todo ?? 0, color: STATUS_COLORS.TODO },
-    { key: 'DOING', name: 'In Progress', value: statusDist.inProgress ?? 0, color: STATUS_COLORS.DOING },
-    { key: 'DONE', name: 'Done', value: statusDist.completed ?? 0, color: STATUS_COLORS.DONE },
+    { key: 'TODO', name: 'To Do', value: statusDist.todo ?? 0, color: ramp[0] },
+    { key: 'DOING', name: 'In Progress', value: statusDist.inProgress ?? 0, color: ramp[1] },
+    { key: 'DONE', name: 'Done', value: statusDist.completed ?? 0, color: ramp[2] },
   ];
 
   const priorityDist = stats.priorityDistribution ?? {};
   const priorityData = [
-    { key: 'LOW', name: 'Low', value: priorityDist.low ?? 0, color: PRIORITY_COLORS.LOW },
-    { key: 'MEDIUM', name: 'Medium', value: priorityDist.medium ?? 0, color: PRIORITY_COLORS.MEDIUM },
-    { key: 'HIGH', name: 'High', value: priorityDist.high ?? 0, color: PRIORITY_COLORS.HIGH },
+    { key: 'LOW', name: 'Low', value: priorityDist.low ?? 0, color: ramp[0] },
+    { key: 'MEDIUM', name: 'Medium', value: priorityDist.medium ?? 0, color: ramp[1] },
+    { key: 'HIGH', name: 'High', value: priorityDist.high ?? 0, color: ramp[2] },
   ];
 
   const memberStats = stats.memberStats ?? [];
@@ -323,28 +386,26 @@ export default function StatsDashboard({
       .join(' · ') || 'All tasks';
 
   return (
-    <div ref={dashboardRef} className="space-y-5 text-left">
-      <div className="flex flex-col gap-3 rounded-2xl border border-card bg-panel px-4 py-3 sm:px-5 sm:py-3.5 shadow-lg">
+    <div ref={dashboardRef} className="grid grid-cols-2 gap-3 text-left sm:gap-4 lg:grid-cols-6">
+      <div className={`${tileClass} col-span-full flex flex-col gap-3 px-4 py-3 sm:px-5 sm:py-4`}>
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-sm sm:text-base font-bold text-white">Performance Metrics</h2>
-            <p className="text-xs text-muted">
-              Viewing workspace data for <span className="font-semibold text-primary">{rangeLabel}</span>
+            <h2 className="text-sm font-semibold text-white sm:text-base">Performance Metrics</h2>
+            <p className="code-comment mt-1 text-xs text-muted">
+              Viewing workspace data for <span className="font-medium text-white">{rangeLabel}</span>
               {' · '}
-              <span className="font-semibold text-slate-200">{filterLabel}</span>
+              <span className="font-medium text-body">{filterLabel}</span>
             </p>
           </div>
           <div data-pdf-ignore className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-            <div className="flex flex-wrap items-center gap-1 rounded-xl border border-muted/20 bg-canvas/60 p-1">
+            <div className="flex flex-wrap items-center gap-0.5 rounded-lg border border-card bg-canvas p-0.5">
               {[...RANGE_OPTIONS, { value: 'custom', label: 'Custom' }].map((option) => (
                 <button
                   key={option.value}
                   type="button"
                   onClick={() => (option.value === 'custom' ? selectCustomRange() : setRange(option.value))}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
-                    range === option.value
-                      ? 'border border-muted/20 bg-panel text-primary shadow-xs'
-                      : 'text-muted hover:text-slate-200'
+                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                    range === option.value ? 'bg-card text-white' : 'text-muted hover:text-white'
                   }`}
                 >
                   {option.label}
@@ -359,7 +420,7 @@ export default function StatsDashboard({
                   max={to}
                   onChange={(event) => event.target.value && setFrom(event.target.value)}
                   aria-label="Start date"
-                  className={controlClass}
+                  className={`${controlClass} font-mono`}
                 />
                 <span>to</span>
                 <input
@@ -368,7 +429,7 @@ export default function StatsDashboard({
                   min={from}
                   onChange={(event) => event.target.value && setTo(event.target.value)}
                   aria-label="End date"
-                  className={controlClass}
+                  className={`${controlClass} font-mono`}
                 />
               </div>
             )}
@@ -408,7 +469,7 @@ export default function StatsDashboard({
             </button>
           )}
           <div className="flex items-center gap-2 sm:ml-auto">
-            {exportError && <span className="text-xs text-rose-300">PDF export failed</span>}
+            {exportError && <span className="text-xs text-danger">PDF export failed</span>}
             <button
               type="button"
               onClick={handleExportPdf}
@@ -423,7 +484,7 @@ export default function StatsDashboard({
       </div>
 
       {statsError && (
-        <div className="rounded-2xl border border-card bg-panel p-5 shadow-lg">
+        <div className={`${tileClass} col-span-full p-5`}>
           <ErrorState
             title="Could not load analytics"
             error={statsError}
@@ -432,289 +493,244 @@ export default function StatsDashboard({
         </div>
       )}
 
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4">
-        <StatCard
-          icon={List}
-          label="Total Tasks"
-          value={totalTasks}
-          badge={statsLoading ? 'Updating...' : null}
-        />
-        <StatCard
-          icon={CheckCircle}
-          label="Completion Rate"
-          value={`${completionRate}%`}
-          badge={`${completedCount} / ${totalTasks}`}
-        />
-        <StatCard
-          icon={Clock}
-          label="Completed"
-          value={tasksCompletedInPeriod}
-          subtitle={`in ${rangeLabel.toLowerCase()}`}
-        />
-        <StatCard
-          icon={Layers}
-          label="In Progress"
-          value={inProgressCount}
-          badge="Active"
-        />
-        <StatCard
-          icon={CheckSquare}
-          label="Current Backlog"
-          value={backlogCount}
-          badge="To-Do"
-        />
-        <StatCard
-          icon={Activity}
-          label="Avg Done / Day"
-          value={averageCompletedPerDay}
-          subtitle="Throughput"
-        />
+      <div className={`${tileClass} col-span-2 flex flex-col justify-between gap-6 p-5 sm:p-6 lg:row-span-2`}>
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[13px] font-medium text-muted">Completion Rate</span>
+          <CheckCircle size={15} className="shrink-0 text-muted" />
+        </div>
+        <div>
+          <div className="flex items-baseline gap-1">
+            <span className="text-[56px] font-semibold leading-none tracking-tighter text-white sm:text-[64px]">
+              {completionRate}
+            </span>
+            <span className="text-2xl font-semibold text-muted">%</span>
+          </div>
+          <p className="mt-3 font-mono text-xs text-muted">
+            {completedCount} / {totalTasks} done
+          </p>
+          <Meter percent={completionRate} label="Completion rate" className="mt-4" />
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
-        <div
-          className={`flex flex-col justify-between rounded-2xl border border-card bg-panel p-5 sm:p-6 shadow-lg lg:col-span-2 ${
-            totalTasks === 0 ? 'min-h-[220px] lg:h-[240px]' : ''
-          }`}
-        >
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
-              <TrendingUp size={18} className="text-primary" />
-              <h3 className="text-sm sm:text-base font-bold text-white">Task Completion Trends</h3>
-            </div>
-            <span className="text-xs font-semibold text-muted">{rangeLabel}</span>
-          </div>
+      <StatCard
+        icon={List}
+        label="Total Tasks"
+        value={totalTasks}
+        note={statsLoading ? 'Updating...' : null}
+        className="lg:col-span-2"
+      />
+      <StatCard
+        icon={Clock}
+        label="Completed"
+        value={tasksCompletedInPeriod}
+        note={`in ${rangeLabel.toLowerCase()}`}
+        className="lg:col-span-2"
+      />
+      <StatCard
+        icon={Layers}
+        label="In Progress"
+        value={inProgressCount}
+        note="Active"
+        className="lg:col-span-2"
+      />
+      <StatCard
+        icon={CheckSquare}
+        label="Current Backlog"
+        value={backlogCount}
+        note="To-Do"
+        className="lg:col-span-2"
+      />
 
-          {totalTasks === 0 ? (
-            <div className="flex flex-1 flex-col items-center justify-center py-8 text-center">
-              <p className="text-xs font-medium text-muted">No task completion data yet</p>
-              <p className="text-[11px] text-muted/60 mt-1">Complete tasks in this workspace to see progress trends</p>
+      <div className={`${tileClass} col-span-2 flex min-h-[220px] flex-col p-5 sm:p-6 lg:col-span-4`}>
+        <TileHeader icon={TrendingUp} title="Task Completion Trends" note={rangeLabel} />
+
+        {totalTasks === 0 ? (
+          <div className="flex flex-1 flex-col items-center justify-center py-8 text-center">
+            <p className="text-xs font-medium text-muted">No task completion data yet</p>
+            <p className="mt-1 text-[11px] text-muted/80">Complete tasks in this workspace to see progress trends</p>
+          </div>
+        ) : (
+          <>
+            <div className="mt-4 flex items-baseline gap-2">
+              <span className="text-2xl font-semibold leading-none tracking-tight text-white">
+                {averageCompletedPerDay}
+              </span>
+              <span className="text-xs text-muted">Avg Done / Day</span>
+              <Activity size={13} className="self-center text-muted" />
             </div>
-          ) : (
-            <div className="mt-5 w-full">
+            <div className="mt-4 w-full">
               <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
-                <AreaChart data={stats.completionTrend}>
-                  <defs>
-                    <linearGradient id="completionGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor={CHART.primary} stopOpacity={0.25} />
-                      <stop offset="95%" stopColor={CHART.primary} stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke={CHART.muted} opacity={0.12} vertical={false} />
-                  <XAxis
-                    dataKey="label"
-                    {...AXIS_PROPS}
-                    dy={10}
-                  />
-                  <YAxis
-                    allowDecimals={false}
-                    domain={[0, 'auto']}
-                    {...AXIS_PROPS}
-                    dx={-10}
-                    width={30}
-                  />
+                <AreaChart data={stats.completionTrend} margin={{ top: 8, right: 8, left: 0, bottom: 4 }}>
+                  <CartesianGrid stroke={chart.line} strokeOpacity={0.7} vertical={false} />
+                  <XAxis dataKey="label" {...axisProps} dy={8} />
+                  <YAxis allowDecimals={false} domain={[0, 'auto']} {...axisProps} width={28} />
                   <Tooltip
-                    contentStyle={TOOLTIP_STYLE}
-                    labelStyle={{ color: CHART.muted }}
+                    {...tooltipProps}
+                    cursor={{ stroke: chart.muted, strokeWidth: 1 }}
+                    formatter={(val) => [tasksLabel(val), 'Completed']}
                   />
                   <Area
                     type="monotone"
                     dataKey="completed"
-                    stroke={CHART.primary}
-                    strokeWidth={2.5}
-                    fillOpacity={1}
-                    fill="url(#completionGradient)"
+                    stroke={chart.accent}
+                    strokeWidth={2}
+                    fill={chart.accent}
+                    fillOpacity={0.1}
+                    activeDot={{ r: 4, fill: chart.accent, stroke: chart.panel, strokeWidth: 2 }}
                   />
                 </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </>
+        )}
+      </div>
+
+      <div className={`${tileClass} col-span-2 flex min-h-[220px] flex-col justify-between p-5 sm:p-6`}>
+        <div>
+          <TileHeader icon={PieIcon} title="Status Distribution" note={tasksLabel(totalTasks)} />
+
+          {totalTasks === 0 ? (
+            <div className="flex flex-1 flex-col items-center justify-center py-8 text-center">
+              <p className="text-xs font-medium text-muted">No task data yet</p>
+              <p className="mt-1 text-[11px] text-muted/80">Tasks will appear by status once created</p>
+            </div>
+          ) : (
+            <div className="mt-4 w-full">
+              <ResponsiveContainer width="100%" height={180}>
+                <PieChart>
+                  <Tooltip {...tooltipProps} formatter={(val, name) => [tasksLabel(val), name]} />
+                  <Pie
+                    data={statusData}
+                    dataKey="value"
+                    nameKey="name"
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={52}
+                    outerRadius={74}
+                    startAngle={90}
+                    endAngle={-270}
+                    stroke={chart.panel}
+                    strokeWidth={2}
+                  >
+                    {statusData.map((entry) => (
+                      <Cell key={entry.key} fill={entry.color} />
+                    ))}
+                  </Pie>
+                </PieChart>
               </ResponsiveContainer>
             </div>
           )}
         </div>
 
-        <div
-          className={`flex flex-col justify-between rounded-2xl border border-card bg-panel p-5 sm:p-6 shadow-lg ${
-            totalTasks === 0 ? 'min-h-[220px] lg:h-[240px]' : ''
-          }`}
-        >
-          <div>
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <PieIcon size={18} className="text-primary" />
-                <h3 className="text-sm sm:text-base font-bold text-white">Status Distribution</h3>
-              </div>
-              <span className="text-xs text-muted">{totalTasks} tasks</span>
-            </div>
-
-            {totalTasks === 0 ? (
-              <div className="flex flex-1 flex-col items-center justify-center py-8 text-center">
-                <p className="text-xs font-medium text-muted">No task data yet</p>
-                <p className="text-[11px] text-muted/60 mt-1">Tasks will appear by status once created</p>
-              </div>
-            ) : (
-              <div className="mt-4 w-full">
-                <ResponsiveContainer width="100%" height={170}>
-                  <PieChart>
-                    <Tooltip
-                      contentStyle={TOOLTIP_STYLE}
-                      formatter={(val, name) => [`${val} task${val === 1 ? '' : 's'}`, name]}
-                    />
-                    <Pie
-                      data={statusData}
-                      dataKey="value"
-                      nameKey="name"
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={48}
-                      outerRadius={70}
-                      paddingAngle={4}
-                    >
-                      {statusData.map((entry) => (
-                        <Cell key={entry.key} fill={entry.color} />
-                      ))}
-                    </Pie>
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-            )}
-          </div>
-
-          {totalTasks > 0 && <ChartLegend items={statusData} total={totalTasks} />}
-        </div>
+        {totalTasks > 0 && <ChartLegend items={statusData} total={totalTasks} />}
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        <div
-          className={`flex flex-col justify-between rounded-2xl border border-card bg-panel p-5 sm:p-6 shadow-lg ${
-            totalTasks === 0 && activity.length === 0
-              ? 'min-h-[220px] lg:h-[260px]'
-              : 'h-[360px] lg:h-[380px]'
-          }`}
-        >
-          <div>
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <BarChart3 size={18} className="text-primary" />
-                <h3 className="text-sm sm:text-base font-bold text-white">Priority Breakdown</h3>
-              </div>
-              <span className="text-xs text-muted">Task urgency</span>
-            </div>
+      <div
+        className={`${tileClass} col-span-2 flex flex-col justify-between p-5 sm:p-6 ${
+          totalTasks === 0 && activity.length === 0 ? 'min-h-[220px] lg:h-[260px]' : 'h-[360px] lg:h-[380px]'
+        }`}
+      >
+        <div>
+          <TileHeader icon={BarChart3} title="Priority Breakdown" note="Task urgency" />
 
-            {totalTasks === 0 ? (
-              <div className="flex flex-1 flex-col items-center justify-center pt-8 pb-4 text-center">
-                <p className="text-xs font-medium text-muted">No task data yet</p>
-                <p className="text-[11px] text-muted/60 mt-1">Assign priorities to view distribution</p>
-              </div>
-            ) : (
-              <div className="mt-4 w-full">
-                <ResponsiveContainer width="100%" height={180}>
-                  <BarChart data={priorityData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke={CHART.muted} opacity={0.12} vertical={false} />
-                    <XAxis
-                      dataKey="name"
-                      {...AXIS_PROPS}
-                      dy={8}
-                    />
-                    <YAxis
-                      allowDecimals={false}
-                      domain={[0, 'auto']}
-                      {...AXIS_PROPS}
-                      width={30}
-                    />
-                    <Tooltip
-                      contentStyle={TOOLTIP_STYLE}
-                      labelStyle={{ color: CHART.muted }}
-                      formatter={(val) => [`${val} task${val === 1 ? '' : 's'}`, 'Count']}
-                    />
-                    <Bar dataKey="value" radius={[6, 6, 0, 0]}>
-                      {priorityData.map((entry) => (
-                        <Cell key={entry.key} fill={entry.color} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            )}
-          </div>
-
-          {totalTasks > 0 && <ChartLegend items={priorityData} total={totalTasks} />}
-        </div>
-
-        <div
-          className={`flex flex-col rounded-2xl border border-card bg-panel p-5 sm:p-6 shadow-lg lg:col-span-2 ${
-            totalTasks === 0 && activity.length === 0
-              ? 'min-h-[220px] lg:h-[260px]'
-              : 'h-[360px] lg:h-[380px]'
-          }`}
-        >
-          <div className="flex shrink-0 items-center justify-between">
-            <h3 className="text-sm sm:text-base font-bold text-white">Recent Activity</h3>
-            <span className="text-xs text-muted">Latest task events</span>
-          </div>
-
-          {activityLoading ? (
-            <div className="flex flex-1 items-center justify-center p-6">
-              <Spinner />
-            </div>
-          ) : activityError ? (
-            <div className="mt-4">
-              <ErrorState
-                title="Could not load activity"
-                error={activityError}
-                onRetry={onRetryActivity}
-              />
-            </div>
-          ) : activity.length === 0 ? (
-            <div className="flex flex-1 items-center justify-center p-6">
-              <EmptyState
-                icon={Activity}
-                title="No activity yet"
-                message="Task updates and comments will show up here once work starts moving."
-              />
+          {totalTasks === 0 ? (
+            <div className="flex flex-1 flex-col items-center justify-center pb-4 pt-8 text-center">
+              <p className="text-xs font-medium text-muted">No task data yet</p>
+              <p className="mt-1 text-[11px] text-muted/80">Assign priorities to view distribution</p>
             </div>
           ) : (
-            <ul className="mt-3 min-h-0 flex-1 space-y-2 overflow-y-auto pb-3 pr-1.5 [scrollbar-color:rgba(113,113,122,0.3)_transparent] [scrollbar-width:thin]">
-              {activity.map((entry) => (
-                <li
-                  key={entry.id}
-                  className="flex items-start gap-3 rounded-xl p-2 transition-colors hover:bg-white/[0.02]"
-                >
-                  <Avatar user={entry.user} size={30} />
-                  <div className="min-w-0 flex-1">
-                    {entry.description && (
-                      <p className="truncate text-xs font-semibold text-white">
-                        {entry.description}
-                      </p>
-                    )}
-                    <div className="mt-1 flex items-center gap-2">
-                      <span
-                        className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${
-                          TONE_STYLE[entry.tone] ?? TONE_STYLE.neutral
-                        }`}
-                      >
-                        {entry.label}
-                      </span>
-                      <span className="text-[10px] text-muted/70">
-                        {formatRelativeTime(entry.createdAt)}
-                      </span>
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <div className="mt-4 w-full">
+              <ResponsiveContainer width="100%" height={196}>
+                <BarChart data={priorityData} margin={{ top: 8, right: 8, left: 0, bottom: 4 }}>
+                  <CartesianGrid stroke={chart.line} strokeOpacity={0.7} vertical={false} />
+                  <XAxis dataKey="name" {...axisProps} dy={6} />
+                  <YAxis allowDecimals={false} domain={[0, 'auto']} {...axisProps} width={28} />
+                  <Tooltip
+                    {...tooltipProps}
+                    cursor={{ fill: chart.ink, fillOpacity: 0.04 }}
+                    formatter={(val) => [tasksLabel(val), 'Count']}
+                  />
+                  <Bar dataKey="value" radius={[4, 4, 0, 0]} maxBarSize={28}>
+                    {priorityData.map((entry) => (
+                      <Cell key={entry.key} fill={entry.color} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
           )}
         </div>
+
+        {totalTasks > 0 && <ChartLegend items={priorityData} total={totalTasks} />}
       </div>
 
-      <div className="rounded-2xl border border-card bg-panel p-5 sm:p-6 shadow-lg">
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2">
-            <Users size={18} className="text-primary" />
-            <h3 className="text-sm sm:text-base font-bold text-white">Team Member Activity</h3>
-          </div>
-          <span className="text-xs text-muted">
-            Workspace member task activity
-          </span>
+      <div
+        className={`${tileClass} col-span-2 flex flex-col p-5 sm:p-6 lg:col-span-4 ${
+          totalTasks === 0 && activity.length === 0 ? 'min-h-[220px] lg:h-[260px]' : 'h-[360px] lg:h-[380px]'
+        }`}
+      >
+        <div className="shrink-0">
+          <TileHeader title="Recent Activity" note="Latest task events" />
         </div>
+
+        {activityLoading ? (
+          <div className="flex flex-1 items-center justify-center p-6">
+            <Spinner />
+          </div>
+        ) : activityError ? (
+          <div className="mt-4">
+            <ErrorState
+              title="Could not load activity"
+              error={activityError}
+              onRetry={onRetryActivity}
+            />
+          </div>
+        ) : activity.length === 0 ? (
+          <div className="flex flex-1 items-center justify-center p-6">
+            <EmptyState
+              icon={Activity}
+              title="No activity yet"
+              message="Task updates and comments will show up here once work starts moving."
+            />
+          </div>
+        ) : (
+          <ul className={`mt-3 min-h-0 flex-1 divide-y divide-card/60 overflow-y-auto pr-1.5 ${scrollClass}`}>
+            {activity.map((entry, index) => (
+              <li key={entry.id} className="flex items-start gap-3 py-2.5">
+                <span
+                  aria-hidden="true"
+                  className="w-5 shrink-0 select-none pt-2 text-right font-mono text-[10px] tabular-nums text-muted/70"
+                >
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <Avatar user={entry.user} size={30} />
+                <div className="min-w-0 flex-1">
+                  {entry.description && (
+                    <p className="truncate text-[13px] font-medium text-white">
+                      {entry.description}
+                    </p>
+                  )}
+                  <div className="mt-1 flex items-center gap-2">
+                    <span
+                      className={`inline-flex items-center whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${
+                        TONE_STYLE[entry.tone] ?? TONE_STYLE.neutral
+                      }`}
+                    >
+                      {entry.label}
+                    </span>
+                    <span className="whitespace-nowrap font-mono text-[10px] text-muted">
+                      {formatRelativeTime(entry.createdAt)}
+                    </span>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className={`${tileClass} col-span-full p-5 sm:p-6`}>
+        <TileHeader icon={Users} title="Team Member Activity" note="Workspace member task activity" />
 
         {memberStats.length === 0 ? (
           <div className="py-8">
@@ -725,19 +741,19 @@ export default function StatsDashboard({
             />
           </div>
         ) : (
-          <div className="mt-4 overflow-x-auto [scrollbar-color:rgba(113,113,122,0.3)_transparent] [scrollbar-width:thin]">
+          <div className={`mt-4 overflow-x-auto ${scrollClass}`}>
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-card/80 text-[10px] font-bold uppercase tracking-wider text-muted">
-                  <th scope="col" className="pb-2.5 pr-4">Member</th>
-                  <th scope="col" className="pb-2.5 px-3 text-center">Total Assigned</th>
-                  <th scope="col" className="pb-2.5 px-3 text-center">Done</th>
-                  <th scope="col" className="pb-2.5 px-3 text-center">In Progress</th>
-                  <th scope="col" className="pb-2.5 px-3 text-center">To Do</th>
-                  <th scope="col" className="pb-2.5 pl-3 text-right">Completion Rate</th>
+                <tr className="border-b border-card font-mono text-[10px] font-medium uppercase tracking-wider text-muted">
+                  <th scope="col" className="pb-2.5 pr-4 font-medium">Member</th>
+                  <th scope="col" className="pb-2.5 px-3 text-right font-medium">Total Assigned</th>
+                  <th scope="col" className="pb-2.5 px-3 text-right font-medium">Done</th>
+                  <th scope="col" className="pb-2.5 px-3 text-right font-medium">In Progress</th>
+                  <th scope="col" className="pb-2.5 px-3 text-right font-medium">To Do</th>
+                  <th scope="col" className="pb-2.5 pl-3 text-right font-medium">Completion Rate</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-card/40">
+              <tbody className="divide-y divide-card/60">
                 {memberStats.map((member, idx) => {
                   const isUnassigned = member.userId == null;
                   return (
@@ -763,44 +779,37 @@ export default function StatsDashboard({
                             />
                           )}
                           <div className="min-w-0">
-                            <span className="block truncate font-semibold text-white">
+                            <span className="block whitespace-nowrap font-semibold text-white">
                               {member.name}
                             </span>
                             {member.email && (
-                              <span className="block truncate text-[10px] text-muted">
+                              <span className="block truncate text-[11px] text-muted">
                                 {member.email}
                               </span>
                             )}
                           </div>
                         </div>
                       </td>
-                      <td className="py-2.5 px-3 text-center font-bold text-white">
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-white">
                         {member.totalAssigned}
                       </td>
-                      <td className="py-2.5 px-3 text-center">
-                        <span className="inline-flex min-w-[26px] items-center justify-center rounded-md border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-0.5 text-xs font-semibold text-emerald-400">
-                          {member.completed}
-                        </span>
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-body">
+                        {member.completed}
                       </td>
-                      <td className="py-2.5 px-3 text-center">
-                        <span className="inline-flex min-w-[26px] items-center justify-center rounded-md border border-primary/20 bg-primary/10 px-1.5 py-0.5 text-xs font-semibold text-primary">
-                          {member.inProgress}
-                        </span>
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-body">
+                        {member.inProgress}
                       </td>
-                      <td className="py-2.5 px-3 text-center">
-                        <span className="inline-flex min-w-[26px] items-center justify-center rounded-md border border-muted/20 bg-muted/10 px-1.5 py-0.5 text-xs font-semibold text-muted">
-                          {member.todo}
-                        </span>
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-body">
+                        {member.todo}
                       </td>
-                      <td className="py-2.5 pl-3 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <div className="hidden h-1.5 w-14 overflow-hidden rounded-full bg-canvas/80 sm:block">
-                            <div
-                              className="h-full rounded-full bg-emerald-400 transition-all"
-                              style={{ width: `${Math.min(100, Math.max(0, member.completionRate))}%` }}
-                            />
-                          </div>
-                          <span className="font-semibold text-white">
+                      <td className="py-2.5 pl-3">
+                        <div className="flex items-center justify-end gap-2.5">
+                          <Meter
+                            percent={member.completionRate}
+                            label={`Completion rate of ${member.name}`}
+                            className="hidden w-16 sm:block"
+                          />
+                          <span className="w-12 text-right font-mono tabular-nums text-white">
                             {member.completionRate}%
                           </span>
                         </div>

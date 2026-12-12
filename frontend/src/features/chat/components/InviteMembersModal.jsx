@@ -27,15 +27,15 @@ export function InviteMembersModal({ open, roomId, roomName, onClose, onInvite }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-      <div className="w-full max-w-md bg-[#0e0e17] border border-[#71717A]/25 rounded-xl shadow-xl">
-        <div className="px-4 py-3 border-b border-[#71717A]/25 flex items-center justify-between">
+      <div className="w-full max-w-md bg-sidebar border border-muted/25 rounded-xl shadow-xl">
+        <div className="px-4 py-3 border-b border-muted/25 flex items-center justify-between">
           <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
             <UserPlus size={14} />
             Invite to {roomName ?? 'channel'}
           </h3>
           <button
             onClick={onClose}
-            className="text-[#71717A] hover:text-white text-lg leading-none cursor-pointer"
+            className="text-muted hover:text-white text-lg leading-none cursor-pointer"
           >
             ×
           </button>
@@ -49,12 +49,12 @@ export function InviteMembersModal({ open, roomId, roomName, onClose, onInvite }
             autoFocus
           />
 
-          {error && <p className="text-xs text-red-400">{error}</p>}
+          {error && <p className="text-xs text-danger">{error}</p>}
 
           <button
             type="submit"
             disabled={loading || invitees.length === 0}
-            className="w-full rounded-xl bg-[#3B82F6] py-2 text-sm font-bold text-white disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+            className="w-full rounded-xl bg-ink py-2 text-sm font-bold text-canvas disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
           >
             {loading
               ? 'Inviting…'

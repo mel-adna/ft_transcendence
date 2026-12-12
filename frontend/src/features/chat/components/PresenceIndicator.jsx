@@ -1,8 +1,8 @@
 export function PresenceIndicator({ status, size = 8, showLabel = false }) {
   const colors = {
-    ONLINE: 'bg-emerald-400',
-    AWAY: 'bg-amber-400',
-    OFFLINE: 'bg-[#71717A]',
+    ONLINE: 'bg-success',
+    AWAY: 'bg-warning',
+    OFFLINE: 'bg-muted',
   };
 
   const labels = {
@@ -21,7 +21,7 @@ export function PresenceIndicator({ status, size = 8, showLabel = false }) {
         title={labels[status] ?? status}
       />
       {showLabel && (
-        <span className="text-[10px] text-[#71717A]">{labels[status] ?? status}</span>
+        <span className="text-[10px] text-muted">{labels[status] ?? status}</span>
       )}
     </span>
   );

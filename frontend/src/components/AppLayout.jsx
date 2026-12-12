@@ -62,7 +62,7 @@ export default function AppLayout() {
         <button
           type="button"
           onClick={refresh}
-          className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+          className="rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-canvas transition-opacity hover:opacity-90"
         >
           Try again
         </button>
@@ -80,12 +80,12 @@ export default function AppLayout() {
     <div className="flex min-h-screen bg-canvas text-white">
       <aside className="hidden md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col md:border-r md:border-card md:bg-sidebar">
         <div className="flex items-center gap-3 px-5 py-6">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary">
-            <LayoutGrid size={20} className="text-white" />
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-ink">
+            <LayoutGrid size={18} className="text-canvas" />
           </div>
           <div className="min-w-0">
-            <p className="truncate text-sm font-bold text-white">Team Pulse</p>
-            <p className="truncate text-xs text-muted">SaaS Workspace</p>
+            <p className="truncate text-sm font-semibold tracking-tight text-white">Team Pulse</p>
+            <p className="code-comment truncate text-[11px] text-muted">SaaS Workspace</p>
           </div>
         </div>
 
@@ -118,7 +118,7 @@ export default function AppLayout() {
                   )}
                   <item.icon
                     size={18}
-                    className={isActive ? 'text-primary' : 'text-muted group-hover:text-white'}
+                    className={isActive ? 'text-white' : 'text-muted group-hover:text-white'}
                   />
                   {item.label}
                 </>
@@ -156,15 +156,15 @@ export default function AppLayout() {
           <Link
             to="/tasks"
             state={{ newTask: true }}
-            className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+            className="rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-canvas transition-opacity hover:opacity-90"
           >
             Add Task
           </Link>
         </header>
 
         <header className="grid h-16 shrink-0 grid-cols-3 items-center border-b border-card px-4 md:hidden">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
-            <LayoutGrid size={16} className="text-white" />
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-ink">
+            <LayoutGrid size={16} className="text-canvas" />
           </div>
           <p className="truncate text-center text-base font-bold text-white">
             {current?.name ?? 'Workspace'}
@@ -175,7 +175,7 @@ export default function AppLayout() {
           </div>
         </header>
 
-        <main className="flex flex-1 flex-col pb-24 md:pb-8">
+        <main className="code-grid flex flex-1 flex-col pb-24 md:pb-8">
           <div className="flex-1">
             <Outlet />
           </div>
@@ -198,12 +198,12 @@ export default function AppLayout() {
               <>
                 <span
                   className={`flex h-8 w-8 items-center justify-center rounded-xl transition-colors ${
-                    isActive ? 'bg-primary' : ''
+                    isActive ? 'bg-ink' : ''
                   }`}
                 >
-                  <item.icon size={18} className={isActive ? 'text-white' : 'text-muted'} />
+                  <item.icon size={18} className={isActive ? 'text-canvas' : 'text-muted'} />
                 </span>
-                <span className={`w-full truncate text-center ${isActive ? 'text-primary' : 'text-muted'}`}>
+                <span className={`w-full truncate text-center ${isActive ? 'text-white' : 'text-muted'}`}>
                   {item.label}
                 </span>
               </>

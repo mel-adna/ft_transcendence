@@ -265,7 +265,7 @@ export default function DashboardPage() {
               {exportOpen && (
                 <div
                   role="menu"
-                  className="absolute right-0 z-20 mt-1.5 w-40 rounded-xl border border-card bg-panel p-1 shadow-xl backdrop-blur-md"
+                  className="absolute right-0 z-20 mt-1.5 w-40 rounded-xl border border-card bg-panel p-1 shadow-2xl"
                 >
                   <button
                     type="button"
@@ -274,7 +274,7 @@ export default function DashboardPage() {
                     className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/5 focus-visible:outline-hidden focus-visible:bg-white/10 focus-visible:ring-1 focus-visible:ring-primary/50 cursor-pointer"
                   >
                     <span>Export as CSV</span>
-                    <span className="text-[10px] text-muted">.csv</span>
+                    <span className="font-mono text-[10px] text-muted">.csv</span>
                   </button>
                   <button
                     type="button"
@@ -283,7 +283,7 @@ export default function DashboardPage() {
                     className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/5 focus-visible:outline-hidden focus-visible:bg-white/10 focus-visible:ring-1 focus-visible:ring-primary/50 cursor-pointer"
                   >
                     <span>Export as JSON</span>
-                    <span className="text-[10px] text-muted">.json</span>
+                    <span className="font-mono text-[10px] text-muted">.json</span>
                   </button>
                 </div>
               )}
@@ -324,7 +324,7 @@ export default function DashboardPage() {
             <button
               type="button"
               onClick={closeImportSummary}
-              className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+              className="rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-canvas transition-opacity hover:opacity-90"
             >
               Done
             </button>

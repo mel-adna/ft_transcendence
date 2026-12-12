@@ -212,7 +212,7 @@ export default function TasksPage() {
               onDragOver={(event) => handleDragOver(event, column.status)}
               onDragLeave={(event) => handleDragLeave(event, column.status)}
               onDrop={(event) => handleDrop(event, column.status)}
-              className={`flex flex-col gap-3 rounded-2xl border p-3 transition-colors ${
+              className={`flex flex-col gap-3 rounded-xl border p-3 transition-colors ${
                 dragOverStatus === column.status
                   ? 'border-primary/60 bg-primary/5'
                   : 'border-card bg-transparent'
@@ -248,7 +248,7 @@ export default function TasksPage() {
                       <button
                         type="button"
                         onClick={() => openCreateModal('TODO')}
-                        className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+                        className="rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-canvas transition-opacity hover:opacity-90"
                       >
                         New Task
                       </button>

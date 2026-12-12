@@ -1,7 +1,7 @@
 import Spinner from './Spinner';
 
 const VARIANTS = {
-  primary: 'bg-primary text-white hover:opacity-90',
+  primary: 'bg-ink text-canvas hover:opacity-90',
   secondary: 'border border-muted/30 text-white hover:bg-white/5',
   danger: 'bg-danger text-white hover:opacity-90',
   quiet: 'text-muted hover:bg-white/5 hover:text-white',

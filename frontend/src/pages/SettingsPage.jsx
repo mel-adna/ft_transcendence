@@ -20,7 +20,7 @@ const EXPORT_FILENAME = 'team-pulse-my-data.json';
 const DELETE_CONFIRMATION_WORD = 'DELETE';
 const API_DOCS_URL = '/api/v1/swagger-ui/index.html';
 
-const cardClass = 'rounded-2xl border border-card bg-panel p-5 sm:p-6';
+const cardClass = 'rounded-xl border border-card bg-panel p-5 sm:p-6';
 
 const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
 
@@ -88,7 +88,6 @@ function ProfileCard({ user, onSaved }) {
       await api.put('/users/me', {
         firstName: firstName.trim(),
         lastName: lastName.trim(),
-        avatarUrl: user?.avatarUrl ?? null,
       });
       setSuccess(true);
       await onSaved();
@@ -534,7 +533,7 @@ function DeleteAccountCard({ onDeleted }) {
   const canConfirm = confirmText === DELETE_CONFIRMATION_WORD;
 
   return (
-    <section className="rounded-2xl border border-danger/30 bg-danger/5 p-5 sm:p-6">
+    <section className="rounded-xl border border-danger/30 bg-danger/5 p-5 sm:p-6">
       <h2 className="text-base font-bold text-danger">Delete account</h2>
       <p className="mt-1 text-sm text-muted">
         Permanently delete your account and everything tied to it. This action is irreversible.

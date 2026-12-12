@@ -17,27 +17,27 @@ export function DMRequestsPanel({ requests, onRespond }) {
   };
 
   return (
-    <div className="border-b border-[#71717A]/25 shrink-0">
+    <div className="border-b border-muted/25 shrink-0">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center gap-2 px-3 py-2.5 text-xs font-semibold text-white hover:bg-[#181824] cursor-pointer"
+        className="w-full flex items-center gap-2 px-3 py-2.5 text-xs font-semibold text-white hover:bg-panel cursor-pointer"
       >
-        <MessageCircle size={14} className="shrink-0 text-[#3B82F6]" />
+        <MessageCircle size={14} className="shrink-0 text-primary" />
         <span className="flex-1 text-left">Message requests</span>
-        <span className="shrink-0 min-w-[18px] h-[18px] px-1.5 flex items-center justify-center rounded-full bg-[#3B82F6] text-[10px] font-bold text-white">
+        <span className="shrink-0 min-w-[18px] h-[18px] px-1.5 flex items-center justify-center rounded-full bg-primary text-[10px] font-bold text-white">
           {requests.length}
         </span>
       </button>
 
       {open && (
-        <ul className="max-h-48 overflow-y-auto divide-y divide-[#71717A]/10">
+        <ul className="max-h-48 overflow-y-auto divide-y divide-muted/10">
           {requests.map((req) => (
             <li key={req.id} className="flex items-center gap-2 px-3 py-2">
-              <span className="w-7 h-7 rounded-full bg-[#181824] border border-[#71717A]/20 flex items-center justify-center text-[10px] font-bold text-[#71717A] shrink-0">
+              <span className="w-7 h-7 rounded-full bg-panel border border-muted/20 flex items-center justify-center text-[10px] font-bold text-muted shrink-0">
                 {(req.requester?.username ?? '?')[0].toUpperCase()}
               </span>
-              <span className="flex-1 min-w-0 truncate text-xs text-slate-200">
+              <span className="flex-1 min-w-0 truncate text-xs text-body">
                 {req.requester?.username ?? 'Someone'}
               </span>
               <button
@@ -45,7 +45,7 @@ export function DMRequestsPanel({ requests, onRespond }) {
                 disabled={busyId === req.id}
                 onClick={() => handleRespond(req.id, 'ACCEPT')}
                 aria-label={`Accept request from ${req.requester?.username ?? 'user'}`}
-                className="p-1 rounded-lg text-emerald-400 hover:bg-emerald-400/10 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="p-1 rounded-lg text-success hover:bg-success/10 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Check size={14} />
               </button>
@@ -54,7 +54,7 @@ export function DMRequestsPanel({ requests, onRespond }) {
                 disabled={busyId === req.id}
                 onClick={() => handleRespond(req.id, 'REJECT')}
                 aria-label={`Reject request from ${req.requester?.username ?? 'user'}`}
-                className="p-1 rounded-lg text-red-400 hover:bg-red-400/10 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="p-1 rounded-lg text-danger hover:bg-danger/10 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <X size={14} />
               </button>

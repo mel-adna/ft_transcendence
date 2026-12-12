@@ -114,7 +114,7 @@ export default function EditTeamModal({ open, onClose, workspace, onSaved }) {
           <button
             type="submit"
             disabled={saving}
-            className="flex min-w-[7rem] items-center justify-center rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+            className="flex min-w-[7rem] items-center justify-center rounded-lg bg-ink px-5 py-2.5 text-sm font-semibold text-canvas transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {saving ? <Spinner /> : 'Save changes'}
           </button>

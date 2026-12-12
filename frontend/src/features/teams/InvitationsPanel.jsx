@@ -54,7 +54,7 @@ export default function InvitationsPanel({ onAccepted, className = '' }) {
   if (invitations.length === 0 && !error) return null;
 
   return (
-    <section className={`rounded-2xl border border-primary/30 bg-primary/5 p-5 ${className}`}>
+    <section className={`rounded-xl border border-primary/30 bg-primary/5 p-5 ${className}`}>
       <h2 className="text-base font-bold text-white">You have been invited</h2>
       <p className="mt-1 text-sm text-muted">
         Accept to join the team, or decline to make the invitation go away.

@@ -27,7 +27,7 @@ export function MessageInput({ onSend, onTyping, onStopTyping, disabled = false,
   };
 
   return (
-    <div className="flex gap-2 p-3 border-t border-[#71717A]/25 bg-[#0e0e17] shrink-0">
+    <div className="flex gap-2 p-3 border-t border-muted/25 bg-sidebar shrink-0">
       <textarea
         ref={textareaRef}
         value={value}
@@ -37,12 +37,12 @@ export function MessageInput({ onSend, onTyping, onStopTyping, disabled = false,
         disabled={disabled}
         placeholder={disabled ? 'Connecting…' : placeholder}
         rows={1}
-        className="flex-1 resize-none rounded-xl border border-[#71717A]/30 bg-[#181824] px-3 py-2 text-sm text-white outline-none placeholder-[#71717A] focus:border-[#3B82F6]/50"
+        className="flex-1 resize-none rounded-xl border border-muted/30 bg-panel px-3 py-2 text-sm text-white outline-none placeholder-muted focus:border-primary/50"
       />
       <button
         onClick={handleSubmit}
         disabled={disabled || !value.trim()}
-        className="rounded-xl bg-[#3B82F6] px-4 py-2 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
+        className="rounded-xl bg-ink px-4 py-2 text-sm font-bold text-canvas disabled:cursor-not-allowed disabled:opacity-50"
       >
         Send
       </button>

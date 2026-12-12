@@ -23,7 +23,7 @@ export function MessageItem({
       }}
     >
       {!isOwn && (
-        <span className="text-[11px] mb-0.5 font-semibold text-slate-300">
+        <span className="text-[11px] mb-0.5 font-semibold text-body">
           {message.sender?.username ?? 'Unknown'}
         </span>
       )}
@@ -31,10 +31,10 @@ export function MessageItem({
       <div
         className="max-w-[85%] sm:max-w-[70%] px-3 py-2 text-sm break-words"
         style={{
-          background: isOwn ? '#3B82F6' : '#181824',
-          color: isOwn ? '#fff' : '#e2e8f0',
+          background: isOwn ? 'var(--color-ink)' : 'var(--color-panel)',
+          color: isOwn ? 'var(--color-canvas)' : 'var(--color-ink)',
           borderRadius: isOwn ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
-          border: failed ? '1px solid #ef4444' : '1px solid transparent',
+          border: failed ? '1px solid var(--color-danger)' : isOwn ? '1px solid transparent' : '1px solid var(--color-card)',
         }}
       >
         <span style={{ whiteSpace: 'pre-wrap' }}>{message.content}</span>
@@ -42,14 +42,14 @@ export function MessageItem({
 
       {failed && (
         <div className="flex gap-2 items-center mt-0.5">
-          <span className="text-[10px] text-red-400">Not sent</span>
+          <span className="text-[10px] text-danger">Not sent</span>
           {onRetry && (
-            <button onClick={() => onRetry(message.id)} className="text-[10px] text-[#3B82F6] cursor-pointer">
+            <button onClick={() => onRetry(message.id)} className="text-[10px] text-primary cursor-pointer">
               Retry
             </button>
           )}
           {onDiscard && (
-            <button onClick={() => onDiscard(message.id)} className="text-[10px] text-red-400 cursor-pointer">
+            <button onClick={() => onDiscard(message.id)} className="text-[10px] text-danger cursor-pointer">
               Discard
             </button>
           )}
@@ -58,7 +58,7 @@ export function MessageItem({
 
       {!failed && (
         <div className="flex gap-1.5 items-center mt-0.5">
-          <span className="text-[10px] opacity-50">
+          <span className="font-mono text-[10px] opacity-50">
             {sending ? 'Sending…' : formattedTime}
           </span>
           {message.isEdited && !sending && (
@@ -67,7 +67,7 @@ export function MessageItem({
           {isOwn && showReadStatus && !sending && (
             <span
               className="text-[10px]"
-              style={{ color: isRead ? '#3B82F6' : '#71717A' }}
+              style={{ color: isRead ? 'var(--color-primary)' : 'var(--color-muted)' }}
               title={isRead ? 'Read' : 'Delivered'}
             >
               {isRead ? '✓✓' : '✓'}
