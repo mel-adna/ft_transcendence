@@ -25,6 +25,7 @@ model User {
   roomMemberships RoomMember[]
   readReceipts    ReadReceipt[]
 
+  @@index([username])
   @@index([presenceStatus])
 }
 
