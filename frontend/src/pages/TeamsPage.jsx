@@ -20,7 +20,7 @@ function TeamCard({ workspace, canManage, onOpen, onEdit, onDelete }) {
   const isOrganization = workspace.type === 'ORGANIZATION';
 
   return (
-    <div className="flex flex-col justify-between rounded-2xl border border-card bg-panel p-5">
+    <div className="flex flex-col justify-between rounded-xl border border-card bg-panel p-5">
       <div>
         <div className="flex items-start justify-between gap-3">
           <h3 className="min-w-0 break-words text-base font-bold text-white">{workspace.name}</h3>
@@ -44,7 +44,7 @@ function TeamCard({ workspace, canManage, onOpen, onEdit, onDelete }) {
         <button
           type="button"
           onClick={onOpen}
-          className="flex-1 rounded-lg bg-primary py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+          className="flex-1 rounded-lg bg-ink py-2 text-sm font-semibold text-canvas transition-opacity hover:opacity-90"
         >
           Open
         </button>
@@ -136,7 +136,7 @@ export default function TeamsPage() {
           action={
             <Link
               to="/teams/new"
-              className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+              className="rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-canvas transition-opacity hover:opacity-90"
             >
               Create New Team
             </Link>
@@ -169,7 +169,7 @@ export default function TeamsPage() {
       >
         <Link
           to="/teams/new"
-          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-canvas transition-opacity hover:opacity-90"
         >
           <Plus size={16} />
           Create New Team

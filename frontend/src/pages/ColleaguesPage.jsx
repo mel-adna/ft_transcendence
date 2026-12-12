@@ -41,7 +41,7 @@ function MemberCard({ member, isSelf, onRemove, onRoleChange, roleSaving }) {
   const name = personName(user);
 
   return (
-    <div className="flex flex-col justify-between rounded-2xl border border-card bg-panel p-5">
+    <div className="flex flex-col justify-between rounded-xl border border-card bg-panel p-5">
       <div className="flex items-start gap-3">
         <Avatar user={user} size={40} />
         <div className="min-w-0 flex-1">
@@ -293,7 +293,7 @@ export default function ColleaguesPage() {
       <ErrorBanner message={invitationError} className="mt-4" />
 
       {canInvite && invitations.length > 0 ? (
-        <section className="mt-6 rounded-2xl border border-card bg-panel p-5">
+        <section className="mt-6 rounded-xl border border-card bg-panel p-5">
           <h2 className="text-base font-bold text-white">Waiting to accept</h2>
           <p className="mt-1 text-sm text-muted">
             They join the team as soon as they accept the invitation.

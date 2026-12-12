@@ -193,7 +193,7 @@ export default function TaskFormModal({
           <button
             type="submit"
             disabled={submitting}
-            className="flex min-w-[7rem] items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+            className="flex min-w-[7rem] items-center justify-center gap-2 rounded-lg bg-ink px-5 py-2.5 text-sm font-semibold text-canvas transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? <Spinner /> : task ? 'Save changes' : 'Create task'}
           </button>

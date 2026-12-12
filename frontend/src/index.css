@@ -5,14 +5,14 @@
 
   --color-primary: #3B82F6;
 
-  --color-canvas: #0c0c14;
-  --color-panel: #181824;
-  --color-sidebar: #0e0e17;
-  --color-card: #27273a;
+  --color-canvas: #0a0a0a;
+  --color-panel: #111111;
+  --color-sidebar: #050505;
+  --color-card: #262626;
 
-  --color-ink: #f8fafc;
-  --color-body: #c2c6d6;
-  --color-muted: #71717A;
+  --color-ink: #ededed;
+  --color-body: #c4c4c4;
+  --color-muted: #8f8f8f;
 
   --color-success: #34d399;
   --color-warning: #fbbf24;
@@ -23,11 +23,116 @@
   font-family: var(--font-sans);
   background-color: var(--color-canvas);
   color: var(--color-ink);
+  color-scheme: dark;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-/* Custom chart styles and grids */
-.recharts-cartesian-grid-horizontal line {
-  stroke: rgba(113, 113, 122, 0.15) !important;
+@layer base {
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: color-mix(in srgb, var(--color-primary) 35%, transparent);
+  }
+}
+
+/* ==========================================================================
+   Code-style effects
+
+   The whole "coding" look lives in this block. Each effect is one class, so
+   removing a rule turns that effect off everywhere. The text is always real
+   page text: these classes only decorate it.
+
+     .code-type     Page title. Typed in once behind a moving caret, then the
+                    caret blinks four times and rests. All motion ends in
+                    under five seconds and is off for reduced-motion users.
+                    Small screens skip the typing, because a title may wrap.
+                    Set --code-cover when the title is not on the canvas.
+     .code-comment  Mono text with a "// " prefix that screen readers skip.
+     .code-grid     Faint dot grid that fades out down the page.
+   ========================================================================== */
+@layer components {
+  .code-comment {
+    font-family: var(--font-mono);
+  }
+
+  .code-comment::before {
+    content: '// ';
+    content: '// ' / '';
+    opacity: 0.55;
+  }
+
+  .code-grid {
+    background-image:
+      linear-gradient(to bottom, transparent, var(--color-canvas) 30rem),
+      radial-gradient(
+        circle at 1px 1px,
+        color-mix(in srgb, var(--color-ink) 10%, transparent) 1px,
+        transparent 1.5px
+      );
+    background-size: 100% 100%, 22px 22px;
+  }
+
+  .code-type {
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+  }
+
+  .code-type::after {
+    content: '';
+    display: inline-block;
+    width: 0.45em;
+    height: 0.85em;
+    margin-left: 0.14em;
+    vertical-align: -0.08em;
+    background: var(--color-primary);
+    animation: code-blink 1s steps(1, end) 0.2s 4;
+  }
+
+  @media (min-width: 40rem) {
+    /* The box starts as a cover over the whole title with the caret on its
+       left edge, and shrinks to the right until only the caret is left. */
+    .code-type::after {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: calc(100% + 0.14em);
+      right: -0.59em;
+      width: auto;
+      height: auto;
+      margin: 0;
+      background:
+        linear-gradient(var(--color-primary), var(--color-primary)) left center / 0.45em 0.85em no-repeat,
+        var(--code-cover, var(--color-canvas));
+      animation:
+        code-type 0.5s steps(14, end) 0.12s backwards,
+        code-blink 1s steps(1, end) 0.62s 4;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .code-type::after {
+      animation: none;
+    }
+  }
+}
+
+@keyframes code-type {
+  from { left: 0; }
+}
+
+@keyframes code-blink {
+  50% { opacity: 0; }
 }
 
 /* Animations */

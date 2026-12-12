@@ -4,11 +4,11 @@ export function TypingIndicator({ users }) {
   return (
     <div className="h-5 px-4 flex items-center shrink-0" aria-live="polite">
       {label && (
-        <span className="flex items-center gap-1.5 text-[11px] italic text-[#71717A]">
+        <span className="flex items-center gap-1.5 text-[11px] italic text-muted">
           <span className="typing-dots inline-flex gap-0.5">
-            <span className="w-1 h-1 rounded-full bg-[#71717A] animate-bounce [animation-delay:-0.3s]" />
-            <span className="w-1 h-1 rounded-full bg-[#71717A] animate-bounce [animation-delay:-0.15s]" />
-            <span className="w-1 h-1 rounded-full bg-[#71717A] animate-bounce" />
+            <span className="w-1 h-1 rounded-full bg-muted animate-bounce [animation-delay:-0.3s]" />
+            <span className="w-1 h-1 rounded-full bg-muted animate-bounce [animation-delay:-0.15s]" />
+            <span className="w-1 h-1 rounded-full bg-muted animate-bounce" />
           </span>
           {label}
         </span>
