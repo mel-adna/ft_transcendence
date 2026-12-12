@@ -1,3 +1,4 @@
+const v8 = require('v8');
 const client = require('prom-client');
 
 const register = new client.Registry();
@@ -55,6 +56,15 @@ const redisConnectedGauge = new client.Gauge({
   name: 'chat_redis_connected',
   help: '1 if the Socket.io Redis adapter is attached (multi-instance mode), 0 if running single-instance',
   registers: [register],
+});
+
+new client.Gauge({
+  name: 'nodejs_heap_size_limit_bytes',
+  help: 'Largest size the V8 heap may reach; nodejs_heap_size_total_bytes is only what is allocated so far',
+  registers: [register],
+  collect() {
+    this.set(v8.getHeapStatistics().heap_size_limit);
+  },
 });
 
 function httpMetricsMiddleware(req, res, next) {
