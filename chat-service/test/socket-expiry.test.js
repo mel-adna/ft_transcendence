@@ -18,6 +18,7 @@ test('idle sockets disconnect at JWT expiry and expired packets fail', (t) => {
   server._registerConnectionHandler();
   const socket = {
     id: 'socket-id', user: { id: 'user-id', expiresAt: 11000 },
+    handshake: { headers: { cookie: 'accessToken=token' } },
     join() {}, use: (fn) => middleware.push(fn),
     on: (name, fn) => { handlers.set(name, [...(handlers.get(name) || []), fn]); },
     conn: { close: () => { disconnected++; } },

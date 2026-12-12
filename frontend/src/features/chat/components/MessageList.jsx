@@ -107,7 +107,7 @@ export function MessageList({
         )}
 
         {isEmpty && (
-          <div className="flex-1 flex items-center justify-center text-[#71717A] text-sm px-4 text-center">
+          <div className="flex-1 flex items-center justify-center text-muted text-sm px-4 text-center">
             {emptyLabel}
           </div>
         )}
@@ -130,7 +130,7 @@ export function MessageList({
       {showNewPill && (
         <button
           onClick={() => scrollToBottom('smooth')}
-          className="absolute left-1/2 -translate-x-1/2 bottom-3 z-10 flex items-center gap-1 rounded-full bg-[#3B82F6] px-3 py-1.5 text-xs font-semibold text-white shadow-lg hover:bg-[#2563eb] cursor-pointer"
+          className="absolute left-1/2 -translate-x-1/2 bottom-3 z-10 flex items-center gap-1 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-white shadow-lg hover:opacity-90 cursor-pointer"
         >
           ↓ New messages
         </button>

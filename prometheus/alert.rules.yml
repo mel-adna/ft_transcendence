@@ -55,13 +55,13 @@ groups:
 
       
       - alert: NodejsHeapMemoryHigh
-        expr: (nodejs_heap_size_used_bytes{job="chat-service"} / nodejs_heap_size_total_bytes{job="chat-service"}) * 100 > 85
+        expr: (nodejs_heap_size_used_bytes{job="chat-service"} / nodejs_heap_size_limit_bytes{job="chat-service"}) * 100 > 85
         for: 2m
         labels:
           severity: warning
         annotations:
           summary: "Chat Service (Node.js) Heap memory high"
-          description: "Node.js V8 heap memory usage for chat-service is above 85% for more than 2 minutes."
+          description: "Node.js V8 heap memory usage for chat-service is above 85% of its limit for more than 2 minutes."
 
       
       - alert: SpringBootJvmHeapMemoryHigh

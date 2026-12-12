@@ -76,7 +76,7 @@ export default function CreateTeamPage() {
       <div className="mx-auto w-full max-w-2xl">
         <InvitationsPanel onAccepted={handleInvitationAccepted} className="mb-6" />
       </div>
-      <div className="mx-auto w-full max-w-2xl rounded-2xl border border-card bg-panel p-6 sm:p-8">
+      <div className="mx-auto w-full max-w-2xl rounded-xl border border-card bg-panel p-6 sm:p-8">
         <div className="flex items-center justify-between gap-4 border-b border-card pb-5">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/20">
@@ -180,7 +180,7 @@ export default function CreateTeamPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex items-center justify-center gap-2 rounded-lg bg-ink px-5 py-2.5 text-sm font-semibold text-canvas transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting ? (
                 <Spinner />

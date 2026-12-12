@@ -82,7 +82,7 @@ export default function TaskDetailModal({ open, onClose, task, onEdit, onDelete 
         <button
           type="button"
           onClick={onEdit}
-          className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+          className="inline-flex items-center gap-2 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-canvas transition-opacity hover:opacity-90"
         >
           <Pencil size={14} />
           Edit

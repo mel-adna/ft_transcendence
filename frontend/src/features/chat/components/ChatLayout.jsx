@@ -66,7 +66,7 @@ export function ChatLayout({ currentUserId }) {
   };
 
   return (
-    <div className="flex h-full min-h-0 rounded-xl border border-[#71717A]/25 overflow-hidden bg-[#0c0c14]">
+    <div className="flex h-full min-h-0 rounded-xl border border-muted/25 overflow-hidden bg-canvas">
       <div
         className={`${
           mobileView === 'list' ? 'flex' : 'hidden'
@@ -105,7 +105,7 @@ export function ChatLayout({ currentUserId }) {
             showMembers
           />
         ) : (
-          <div className="flex-1 flex items-center justify-center text-[#71717A] text-sm px-4 text-center">
+          <div className="flex-1 flex items-center justify-center text-muted text-sm px-4 text-center">
             Select or create a channel to start chatting
           </div>
         )}

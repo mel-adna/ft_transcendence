@@ -22,11 +22,11 @@ export default function Modal({ open, onClose, title, children }) {
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="flex max-h-[85dvh] w-full max-w-lg flex-col rounded-2xl border border-muted/25 bg-panel p-6 shadow-xl"
+        className="flex max-h-[85dvh] w-full max-w-lg flex-col rounded-xl border border-card bg-panel p-6 shadow-2xl"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="mb-5 flex shrink-0 items-center justify-between">
-          <h2 className="text-base font-bold text-white">{title}</h2>
+          <h2 className="text-base font-semibold text-white">{title}</h2>
           <button
             type="button"
             onClick={onClose}

@@ -3,14 +3,14 @@ import { ArrowLeft } from 'lucide-react';
 
 export default function AuthCard({ icon: Icon, title, subtitle, footer, children }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-canvas px-4 py-10">
-      <div className="w-full max-w-md rounded-2xl border border-muted/20 bg-panel p-8 shadow-2xl">
+    <div className="code-grid flex min-h-screen items-center justify-center bg-canvas px-4 py-10">
+      <div className="w-full max-w-md rounded-xl border border-card bg-panel p-8">
         <div className="flex flex-col items-center text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/20">
-            <Icon size={24} className="text-primary" />
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-card bg-canvas">
+            <Icon size={22} className="text-white" />
           </div>
-          <h1 className="mt-4 text-2xl font-bold text-white">{title}</h1>
-          {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
+          <h1 className="code-type mt-4 text-2xl font-semibold tracking-tight text-white [--code-cover:var(--color-panel)]">{title}</h1>
+          {subtitle && <p className="code-comment mt-1.5 text-[13px] text-muted">{subtitle}</p>}
         </div>
 
         {children}
