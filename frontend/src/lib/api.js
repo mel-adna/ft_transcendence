@@ -39,6 +39,16 @@ export function setTokenExpiry(value) {
   }
 }
 
+// The server stamps the expiry with its own clock. Move it onto this browser's clock, using
+// the Date header of the same response, so a clock difference cannot make a new token look
+// expired (renewing in a loop) or an expired one look valid.
+export function tokenExpiryOf(response) {
+  const expiresAt = Number(response?.data?.accessTokenExpiresAt);
+  const serverNow = Date.parse(response?.headers?.date ?? '');
+
+  return Number.isFinite(serverNow) ? expiresAt + Date.now() - serverNow : expiresAt;
+}
+
 export function clearToken() {
   clearTimeout(renewTimer);
   localStorage.removeItem(EXPIRY_KEY);
@@ -174,7 +184,7 @@ let refreshPromise = null;
 
 function requestRefresh() {
   return api.post('/auth/refresh').then((response) => {
-    setTokenExpiry(response.data.accessTokenExpiresAt);
+    setTokenExpiry(tokenExpiryOf(response));
     socketClient.updateToken();
     return response.data;
   });
@@ -259,11 +269,11 @@ export function getErrorMessage(error) {
 
   const text = typeof data === 'string' ? data.trim() : '';
   if (text && !text.startsWith('<')) return text;
+  const fieldError = data?.errors && typeof data.errors === 'object' ? Object.values(data.errors)[0] : null;
+  // For a validation error the field message says what to fix; the top-level one only says "Validation failed".
+  if (fieldError && data?.message === 'Validation failed') return String(fieldError);
   if (data?.message) return data.message;
-  if (data?.errors && typeof data.errors === 'object') {
-    const first = Object.values(data.errors)[0];
-    if (first) return String(first);
-  }
+  if (fieldError) return String(fieldError);
   if (error?.message === 'Network Error' || [502, 503, 504].includes(status)) {
     return 'Cannot reach the server. Check that the backend is running.';
   }

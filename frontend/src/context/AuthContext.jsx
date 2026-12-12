@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import api, {
   getTokenExpiry,
   setTokenExpiry,
+  tokenExpiryOf,
   clearToken,
   revokeRefreshToken,
   postWithoutSession,
@@ -35,7 +36,7 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (email, password) => {
     const response = await api.post('/auth/login', { email, password });
-    setTokenExpiry(response.data.accessTokenExpiresAt);
+    setTokenExpiry(tokenExpiryOf(response));
     setUser(response.data.user);
   }, []);
 
@@ -45,14 +46,14 @@ export function AuthProvider({ children }) {
 
   const verifyEmail = useCallback(async (email, code) => {
     const response = await postWithoutSession('/auth/verify-email', { email, code });
-    setTokenExpiry(response.data.accessTokenExpiresAt);
+    setTokenExpiry(tokenExpiryOf(response));
     setUser(response.data.user);
   }, []);
 
   const loginWithGoogle = useCallback(async (idToken) => {
     const response = await postWithoutSession('/auth/google', { idToken });
 
-    setTokenExpiry(response.data.accessTokenExpiresAt);
+    setTokenExpiry(tokenExpiryOf(response));
     setUser(response.data.user);
   }, []);
 
